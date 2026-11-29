@@ -62,6 +62,13 @@ openbao:
     annotations: {}
     backoffLimit: 3
 
+# Routing rules:
+# - path matching is always Exact
+# - /api/<path> automatically rewrites to /v1/tenants/<tenant.id>/<path>
+# - targetPath overrides the automatic rewrite for special routes
+# - routes without /api/ and without targetPath are forwarded unchanged
+# - every route always gets X-NAMESPACE, X-DID, X-KEY, X-GROUP,
+#   X-HOST, X-TYPE and X-ORIGIN.
 ocm_verifier:
   # OID4VP: Wallet ruft das signierte Request Object ab.
   - name: verifier-request-object
@@ -98,28 +105,6 @@ ocm_verifier:
 # - every route always gets X-NAMESPACE, X-DID, X-KEY, X-GROUP,
 #   X-HOST, X-TYPE and X-ORIGIN.
 ocm_issuer:
-  - name: credential-issuance-nonce
-    path: /api/nonce
-    backend:
-      name: issuance-service
-      port: 8080
-
-  - name: vctschema
-    pathType: PathPrefix
-    path: /api/schema
-    targetPath: /api/schema
-    backend:
-      name: dummycontentsigner
-      port: 8080
-
-  - name: offering-create
-    method: POST
-    path: /test/offering/create
-    targetPath: /api/offering/create
-    backend:
-      name: offering-dummy-credential-offering-bootstrap
-      port: 8080
-
   - name: credential-issuance
     path: /api/issuance/credential
     backend:
@@ -139,15 +124,15 @@ ocm_issuer:
       name: credential-offering-service
       port: 8080
 
+  - name: credential-verification
+    path: /api/presentation
+    backend:
+      name: credential-verification-service
+      port: 8080
+
   - name: openid-configuration
     path: /.well-known/openid-configuration
     targetPath: /.well-known/openid-configuration
-    backend:
-      name: pre-authorization-bridge-service
-      port: 8080
-
-  - name: oauth-authorization-server
-    path: /.well-known/oauth-authorization-server
     backend:
       name: pre-authorization-bridge-service
       port: 8080
@@ -193,3 +178,4 @@ ocm_issuer:
     backend:
       name: signer
       port: 8080
+

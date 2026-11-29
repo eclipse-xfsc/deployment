@@ -1,5 +1,9 @@
 # Overlay on tenant-ocm-wstack-values.yaml; replace issuer, audience and backend names.
 walletJWT:
+  extAuth:
+    enabled: true
+    filterOrderConfigured: false # Set true after configuring shared EnvoyProxy.
+    backend: {name: cloud-wallet-account-service, port: 9000, namespace: ""}
   holderLuaEnabled: true
   presentationOwnershipVerified: false
   issuer: https://keycloak.example.com/realms/demo-tenant
@@ -24,6 +28,12 @@ ocm_holder:
     path: /api/offers
     method: GET
     targetPathTemplate: /v1/tenants/{tenant}/offering/list/{sub}
+    backend: {name: credential-retrieval-service, port: 8080}
+  - name: offerings-create
+    enabled: true
+    path: /api/offers
+    method: PUT
+    targetPathTemplate: /v1/tenants/{tenant}/offering/retrieve/{sub}
     backend: {name: credential-retrieval-service, port: 8080}
   - name: offerings-accept
     enabled: true

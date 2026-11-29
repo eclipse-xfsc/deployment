@@ -225,6 +225,9 @@ echo "######################### Wait for PCM Cloud"
 
 ./check-applicationset.sh pcm-cloud argocd
 
+helm install $TENANT xfsc/tenant/chart -f xfsc/tenant/values/tenant-pcm-cloud-values.yaml --set tenant.domain="$DOMAIN" -n pcm-cloud
+
+
 echo "######################### PCM Cloud installation completed"
 
 echo "Wallet: ${WALLET_URL}"

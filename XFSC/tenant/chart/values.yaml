@@ -140,7 +140,6 @@ ocm_issuer:
     backend:
       name: offering-dummy-credential-offering-bootstrap
       port: 8080
-
   - name: credential-issuance
     path: /api/issuance/credential
     backend:
@@ -158,6 +157,12 @@ ocm_issuer:
     path: /api/offering/create
     backend:
       name: credential-offering-service
+      port: 8080
+
+  - name: credential-verification
+    path: /api/presentation
+    backend:
+      name: credential-verification-service
       port: 8080
 
   - name: openid-configuration
@@ -217,6 +222,15 @@ ocm_issuer:
 
 # Wallet routes are opt-in. Both route groups require JWT validation.
 walletJWT:
+  extAuth:
+    enabled: true
+    # Explicit acknowledgement: configure shared EnvoyProxy first.
+    filterOrderConfigured: false
+    timeout: 2s
+    backend:
+      name: cloud-wallet-account-service
+      namespace: ""
+      port: 9000
   holderLuaEnabled: false
   presentationOwnershipVerified: false
   issuer: ""

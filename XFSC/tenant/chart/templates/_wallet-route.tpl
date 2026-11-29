@@ -7,6 +7,9 @@
 {{- end -}}
 {{- if $routes }}
 {{- $holder := eq .suffix "holder" }}
+{{- $auth := $root.Values.walletJWT.extAuth }}
+{{- if not $auth.enabled }}{{- fail "Wallet routes require walletJWT.extAuth.enabled" }}{{- end }}
+{{- if not $auth.filterOrderConfigured }}{{- fail "Configure shared EnvoyProxy filter order before enabling wallet routes" }}{{- end }}
 {{- if and $holder (not $root.Values.walletJWT.holderLuaEnabled) }}
 {{- fail "Set walletJWT.holderLuaEnabled=true after verifying Envoy Lua support" }}
 {{- end }}
@@ -38,8 +41,13 @@ spec:
           {{- with .method }}
           method: {{ . | quote }}
           {{- end }}
-      {{- if and (not $holder) (or .targetPath .targetPathTemplate) }}
       filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            set:
+              - name: X-Tenant-ID
+                value: {{ include "xfsc-tenant-gateway.tenantId" $root | quote }}
+      {{- if and (not $holder) (or .targetPath .targetPathTemplate) }}
         - type: URLRewrite
           urlRewrite:
             path:
@@ -56,6 +64,9 @@ spec:
       backendRefs:
         - name: {{ required "wallet backend name required" .backend.name | quote }}
           port: {{ required "wallet backend port required" .backend.port }}
+          {{- with .backend.namespace }}
+          namespace: {{ . | quote }}
+          {{- end }}
   {{- end }}
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
@@ -78,6 +89,22 @@ spec:
         claimToHeaders:
           - claim: sub
             header: X-Account-ID
+  extAuth:
+    failOpen: false
+    timeout: {{ $auth.timeout | quote }}
+    headersToExtAuth:
+      - x-account-id
+    contextExtensions:
+      - name: tenant_id
+        type: Value
+        value: {{ include "xfsc-tenant-gateway.tenantId" $root | quote }}
+    grpc:
+      backendRefs:
+        - name: {{ required "extAuth backend name required" $auth.backend.name | quote }}
+          port: {{ required "extAuth backend port required" $auth.backend.port }}
+          {{- with $auth.backend.namespace }}
+          namespace: {{ . | quote }}
+          {{- end }}
 {{- if $holder }}
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
