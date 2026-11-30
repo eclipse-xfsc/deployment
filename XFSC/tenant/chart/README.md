@@ -4,14 +4,14 @@ This chart creates tenant-specific resources against the shared `Gateway/infrast
 
 - one `ListenerSet` with an HTTPS listener for the tenant hostname
 - one `Certificate` and TLS Secret per tenant/subdomain
-- one `HTTPRoute` attached to that ListenerSet
+- two `HTTPRoute`s attached to that ListenerSet: the issuer routes (`ocm_issuer`) and the verifier routes (`ocm_verifier`)
 - optional OpenBao Transit bootstrap for the tenant ID and shared X-KEY
 
 The chart does **not** create a Gateway or GatewayClass.
 
 ## Routing defaults
 
-All matches use `Exact`. `/api/foo` automatically rewrites to `/v1/tenants/<tenant.id>/foo`. Special routes can use `targetPath`.
+Matches use `Exact` unless a route sets `pathType: PathPrefix`. `/api/foo` automatically rewrites to `/v1/tenants/<tenant.id>/foo`. Special routes can use `targetPath`.
 
 Every route always gets these request headers: `X-NAMESPACE`, `X-DID`, `X-KEY`, `X-GROUP`, `X-HOST`, `X-TYPE`, `X-ORIGIN`.
 
