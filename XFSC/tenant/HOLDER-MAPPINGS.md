@@ -1,5 +1,0 @@
-# Holder runtime mapping
-
-The PCM overlay enables five holder rules; fulfillment is deliberately disabled until backend ownership and signing authorization are enforced. To enable it after verification, set its enabled flag and walletJWT.presentationOwnershipVerified=true. Both HTTPRoutes retain JWT policies. Holder Lua rewrites the path using the extracted subject and a single safe request-ID segment; query strings are preserved. Account routes are unchanged. Storage uses POST with optional DCQL JSON in DIRECT mode. Retrieval clearance uses DELETE with Acceptance JSON.
-
-Prerequisites: Envoy Gateway with Lua EnvoyExtensionPolicy enabled, JWT filter before Lua, trusted claimToHeaders overwriting client headers, and no route-cache clearing after Lua changes :path (verify generated Envoy config and live routing). Prevent direct backend access. Verify retrieval ownership and body group/key authorization as well. Set actual issuer, audience, service names and ports. Helm and live Envoy tests were not available in this environment.
