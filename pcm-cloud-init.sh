@@ -223,7 +223,7 @@ echo "######################### Wait for PCM Cloud"
 
 ./check-applicationset.sh pcm-cloud argocd
 
-helm install $TENANT xfsc/tenant/pcm-cloud -f xfsc/tenant/values/tenant-pcm-cloud-values.yaml --set tenant.domain="$DOMAIN" -n pcm-cloud
+helm install $TENANT xfsc/tenant/pcm-cloud -f xfsc/tenant/values/tenant-pcm-cloud-values.yaml --set tenant.domain="$DOMAIN" --set tenant.id="$TENANT" -n pcm-cloud
 
 
 echo "######################### PCM Cloud installation completed"
