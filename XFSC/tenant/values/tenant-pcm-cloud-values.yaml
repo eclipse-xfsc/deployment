@@ -1,15 +1,19 @@
-# Overlay on tenant-ocm-wstack-values.yaml; replace issuer, audience and backend names.
 walletJWT:
   extAuth:
     enabled: true
-    filterOrderConfigured: false # Set true after configuring shared EnvoyProxy.
-    backend: {name: cloud-wallet-account-service, port: 9000, namespace: ""}
+    filterOrderConfigured: true
+    backend:
+      name: cloud-wallet-account-service
+      port: 9000
+      namespace: ""
+
   holderLuaEnabled: true
   presentationOwnershipVerified: false
-  issuer: https://keycloak.example.com/realms/demo-tenant
-  jwksURI: https://keycloak.example.com/realms/demo-tenant/protocol/openid-connect/certs
+
+  issuer: https://auth.dccuitl.de/realms/demo-tenant
+  jwksURI: https://auth.dccuitl.de/realms/demo-tenant/protocol/openid-connect/certs
   audiences: [wallet]
-# Lua mapping enabled; fulfillment stays disabled until ownership is enforced.
+
 ocm_holder:
   - name: credentials-list
     enabled: true
@@ -17,24 +21,28 @@ ocm_holder:
     method: POST
     targetPathTemplate: /v1/tenants/{tenant}/storage/{region}/{country}/{sub}/credentials
     backend: {name: credential-storage-service, port: 8080}
+
   - name: credentials-filter
     enabled: true
     path: /api/credentials/filter
     method: POST
     targetPathTemplate: /v1/tenants/{tenant}/storage/{region}/{country}/{sub}/credentials
     backend: {name: credential-storage-service, port: 8080}
+
   - name: offerings-list
     enabled: true
     path: /api/offers
     method: GET
     targetPathTemplate: /v1/tenants/{tenant}/offering/list/{sub}
     backend: {name: credential-retrieval-service, port: 8080}
+
   - name: offerings-create
     enabled: true
     path: /api/offers
     method: PUT
     targetPathTemplate: /v1/tenants/{tenant}/offering/retrieve/{sub}
     backend: {name: credential-retrieval-service, port: 8080}
+
   - name: offerings-accept
     enabled: true
     path: /api/offers/accept
@@ -42,12 +50,14 @@ ocm_holder:
     method: DELETE
     targetPathTemplate: /v1/tenants/{tenant}/offering/clear/{sub}/{suffix}
     backend: {name: credential-retrieval-service, port: 8080}
+
   - name: presentations-list
     enabled: true
     path: /api/presentations
     method: GET
     targetPathTemplate: /v1/tenants/{tenant}/internal/list/proofs/{sub}
     backend: {name: credential-verification-service, port: 8080}
+
   - name: presentations-fulfill
     enabled: false
     path: /api/presentations/fulfill
@@ -55,23 +65,28 @@ ocm_holder:
     method: POST
     targetPathTemplate: /v1/tenants/{tenant}/internal/proofs/proof/request/{suffix}
     backend: {name: credential-verification-service, port: 8080}
+
 pcm_cloud:
   - name: profile
     path: /api/account
     method: GET
     backend: {name: cloud-wallet-account-service, port: 8080}
+
   - name: settings-get
     path: /api/configuration/user
     method: GET
     backend: {name: cloud-wallet-account-service, port: 8080}
+
   - name: settings-update
     path: /api/configuration/user
     method: PUT
     backend: {name: cloud-wallet-account-service, port: 8080}
+
   - name: language
     path: /api/configuration/language
     method: PUT
     backend: {name: cloud-wallet-account-service, port: 8080}
+
   - name: history
     path: /api/history
     method: GET
