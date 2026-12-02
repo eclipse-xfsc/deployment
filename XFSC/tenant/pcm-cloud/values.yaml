@@ -1,16 +1,16 @@
 nameOverride: ''
 fullnameOverride: ''
 tenant:
-  id: tenant_space
+  id: ""
   subdomain: ''
   domain: domain.com
   key: eckey
-  group: default
+  group: ""
   type: StatusList2021
   region: EU
   country: DE
-  namespace: ocm-wstack
-  groupid: ocm-wstack
+  namespace: pcm-cloud
+  groupid: pcm-cloud
 certificate:
   enabled: true
   secretName: ''
@@ -44,6 +44,7 @@ walletJWT:
       port: 9000
   holderLuaEnabled: false
   presentationOwnershipVerified: false
+  keycloakBaseURL: ''
   issuer: ''
   jwksURI: ''
   audiences: []

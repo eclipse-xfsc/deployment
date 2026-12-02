@@ -1,3 +1,3 @@
-# pcm-cloud
+# Tenant chart
 
-Install with `helm upgrade --install demo-tenant . -n pcm-cloud -f values-demo.yaml`. See ../README.md for migration and prerequisites.
+See ../README.md for installation with --set-string tenant.id and the shared values files.

@@ -1,11 +1,11 @@
 nameOverride: ''
 fullnameOverride: ''
 tenant:
-  id: tenant_space
+  id: ""
   subdomain: ''
   domain: domain.com
   key: eckey
-  group: default
+  group: ""
   type: StatusList2021
   region: EU
   country: DE
@@ -185,3 +185,4 @@ ocm_issuer:
 gateway:
   name: envoy-gateway
   namespace: infrastructure
+

@@ -81,11 +81,11 @@ spec:
   jwt:
     providers:
       - name: keycloak
-        issuer: {{ required "walletJWT.issuer required" $root.Values.walletJWT.issuer | quote }}
+        issuer: {{ include "xfsc-tenant-gateway.walletIssuer" $root | quote }}
         audiences:
           {{- toYaml (required "walletJWT.audiences required" $root.Values.walletJWT.audiences) | nindent 10 }}
         remoteJWKS:
-          uri: {{ required "walletJWT.jwksURI required" $root.Values.walletJWT.jwksURI | quote }}
+          uri: {{ include "xfsc-tenant-gateway.walletJWKS" $root | quote }}
         claimToHeaders:
           - claim: sub
             header: X-Account-ID

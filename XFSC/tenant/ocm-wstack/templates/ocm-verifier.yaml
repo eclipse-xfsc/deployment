@@ -67,7 +67,7 @@ spec:
               - name: X-KEY
                 value: {{ required "tenant.key is required" $.Values.tenant.key | quote }}
               - name: X-GROUP
-                value: {{ required "tenant.group is required and must not be empty" $.Values.tenant.group | quote }}
+                value: {{ include "xfsc-tenant-gateway.group" $ | quote }}
               - name: X-GROUPID
                 value: {{ required "tenant.group is required and must not be empty" $.Values.tenant.groupid | quote }}
               - name: X-HOST

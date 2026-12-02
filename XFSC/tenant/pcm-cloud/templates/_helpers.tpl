@@ -22,7 +22,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
 {{- define "xfsc-tenant-gateway.namespace" -}}
-{{- required "tenant.id is required" .Values.tenant.namespace -}}
+{{- required "tenant.namespace is required" .Values.tenant.namespace -}}
 {{- end }}
 
 {{- define "xfsc-tenant-gateway.subdomain" -}}
@@ -96,3 +96,19 @@ Selector labels.
 app.kubernetes.io/name: {{ include "tenant.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+
+{{- define "xfsc-tenant-gateway.group" -}}
+{{- default (include "xfsc-tenant-gateway.tenantId" .) .Values.tenant.group -}}
+{{- end -}}
+
+{{- define "xfsc-tenant-gateway.walletIssuer" -}}
+{{- if .Values.walletJWT.issuer -}}
+{{- .Values.walletJWT.issuer -}}
+{{- else -}}
+{{- printf "%s/realms/%s" (required "walletJWT.keycloakBaseURL required when issuer is empty" .Values.walletJWT.keycloakBaseURL | trimSuffix "/") (include "xfsc-tenant-gateway.tenantId" .) -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "xfsc-tenant-gateway.walletJWKS" -}}
+{{- default (printf "%s/protocol/openid-connect/certs" (include "xfsc-tenant-gateway.walletIssuer" . | trimSuffix "/")) .Values.walletJWT.jwksURI -}}
+{{- end -}}

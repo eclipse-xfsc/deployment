@@ -2,11 +2,11 @@ nameOverride: ""
 fullnameOverride: ""
 
 tenant:
-  id: demo-tenant
+  id: ""
   groupid: ocm-wstack
 
   namespace: ocm-wstack
-  group: demo-tenant
+  group: ""
   
   # Empty -> derived from tenant.id by lowercasing and replacing '_' with '-'.
   subdomain: ""
@@ -54,8 +54,8 @@ openbao:
     name: "ocm-wstack-resource-provisioner"
     annotations: {}
   transit:
-    # Empty -> tenant.id
-    mountPath: "ocm-wstack/demo-tenant"
+    # Empty -> tenant.namespace/tenant.id
+    mountPath: ""
     keyType: ecdsa-p256
     additionalKeys: []
   job:

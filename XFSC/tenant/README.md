@@ -1,23 +1,17 @@
-# Split tenant gateway charts
+# Tenant gateway charts
 
-Install each chart in the namespace containing its backend services. The shared Gateway must permit ListenerSets from both namespaces. TLS secrets are local. No cross-namespace backend references are needed with the supplied values. If overriding backend namespaces, arrange ReferenceGrants separately.
+Pass the tenant ID explicitly to both releases. Run from this directory:
 
 ```sh
-helm upgrade --install demo-tenant ./ocm-wstack -n ocm-wstack -f ocm-wstack/values-demo.yaml
-helm upgrade --install demo-tenant ./pcm-cloud -n pcm-cloud -f pcm-cloud/values-demo.yaml
+TENANT_ID=customer-a
+helm upgrade --install "$TENANT_ID" ./ocm-wstack -n ocm-wstack -f values/tenant-ocm-wstack-values.yaml --set-string tenant.id="$TENANT_ID"
+helm upgrade --install "$TENANT_ID" ./pcm-cloud -n pcm-cloud -f values/tenant-pcm-cloud-values.yaml --set-string tenant.id="$TENANT_ID"
 ```
 
-Review existing releases before migration: do not leave the old combined tenant ListenerSet or the Web UI chart's ListenerSet/HTTPRoute active for the same hostname. Disable/remove those exposure resources via their owning releases (do not uninstall the Web UI workload). The Web UI chart in the supplied UI archive creates its exposure unconditionally; modify that chart to disable its ListenerSet, Certificate and HTTPRoute before switching. Plan a maintenance window. Set the UI WALLET_API_URL=/api. The default UI backend name is web-ui-web-ui-service (release web-ui); verify with kubectl get svc -n pcm-cloud.
+Configure tenant.domain and walletJWT.keycloakBaseURL for your environment. The tenant ID is required; empty group defaults to tenant.id, empty subdomain derives from tenant.id, and empty OpenBao transit mount defaults to tenant.namespace/tenant.id. Explicit overrides remain supported. Empty walletJWT.issuer derives from keycloakBaseURL/realms/tenant.id; empty jwksURI derives from the effective issuer. Namespace and groupid remain independent infrastructure settings.
 
-OCM retains issuer registration and OpenBao bootstrap. The demo values reuse the existing ocm-wstack-resource-provisioner ServiceAccount; verify it exists and has the configured OpenBao role. PCM does not run issuer registration or issuer bootstrap; account key provisioning remains external. Existing crypto mount/header configuration is preserved. The registration credential endpoint was aligned with /api/issuance/credential; verify metadata against your issuer.
+Shared Gateway must allow ListenerSets from both namespaces. TLS secrets are local. PCM references OCM services across namespaces; manage the required ReferenceGrant centrally outside these tenant charts in ocm-wstack. Remove old Web UI exposure resources via their owning release, not the workload. Verify TLS readiness before switching. UI WALLET_API_URL=/api. Verify UI service name and port.
 
-PCM demo values acknowledge JWT -> ext_authz -> Lua filter order; verify actual shared EnvoyProxy configuration before installing. Verify audience, Keycloak issuer, private backend access, and identity header overwrite. Lua path mapping is retained from the original chart; no JSON body injection was added. Presentation fulfillment remains disabled. No /accounts prefix or ESO compatibility routes.
+Verify OpenBao service account and role, JWT audience, private backend access, and actual Envoy filter order JWT -> ext_authz -> Lua. Presentation fulfillment remains disabled; no JSON body injection added.
 
-Validation commands (Helm not available in creation environment):
-```sh
-helm lint ./ocm-wstack -f ocm-wstack/values-demo.yaml
-helm lint ./pcm-cloud -f pcm-cloud/values-demo.yaml
-helm template demo-tenant ./ocm-wstack -n ocm-wstack -f ocm-wstack/values-demo.yaml
-helm template demo-tenant ./pcm-cloud -n pcm-cloud -f pcm-cloud/values-demo.yaml
-kubectl get httproute,listenerset -A
-```
+Validate with helm lint and helm template using the same values and --set-string tenant.id as above.

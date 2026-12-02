@@ -1,12 +1,12 @@
 nameOverride: ''
 fullnameOverride: ''
 tenant:
-  id: demo-tenant
+  id: ""
   groupid: ocm-wstack
   namespace: ocm-wstack
-  group: demo-tenant
+  group: ""
   subdomain: ''
-  domain: dccuitl.de
+  domain: example-domain.com
   key: eckey
   type: StatusList2021
 certificate:
@@ -45,7 +45,7 @@ openbao:
     name: ocm-wstack-resource-provisioner
     annotations: {}
   transit:
-    mountPath: ocm-wstack/demo-tenant
+    mountPath: ""
     keyType: ecdsa-p256
     additionalKeys: []
   job:

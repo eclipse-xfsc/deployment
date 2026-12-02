@@ -1,10 +1,10 @@
 tenant:
-  id: demo-tenant
+  id: ""
   namespace: pcm-cloud
   groupid: pcm-cloud
-  group: demo-tenant
+  group: ""
   subdomain: ""
-  domain: dccuitl.de
+  domain: domain.com
 
 webUI:
   enabled: true
@@ -24,8 +24,9 @@ walletJWT:
   holderLuaEnabled: true
   presentationOwnershipVerified: false
 
-  issuer: https://auth.dccuitl.de/realms/demo-tenant
-  jwksURI: https://auth.dccuitl.de/realms/demo-tenant/protocol/openid-connect/certs
+  keycloakBaseURL: https://auth.example.domain
+  issuer: ""
+  jwksURI: ""
   audiences: [wallet]
 
 ocm_holder:

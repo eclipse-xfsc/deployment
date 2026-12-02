@@ -22,7 +22,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
 {{- define "xfsc-tenant-gateway.namespace" -}}
-{{- required "tenant.id is required" .Values.tenant.namespace -}}
+{{- required "tenant.namespace is required" .Values.tenant.namespace -}}
 {{- end }}
 
 {{- define "xfsc-tenant-gateway.subdomain" -}}
@@ -71,7 +71,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- if .Values.openbao.transit.mountPath -}}
 {{- .Values.openbao.transit.mountPath | trimSuffix "/" -}}
 {{- else -}}
-{{- include "xfsc-tenant-gateway.tenantId" . -}}
+{{- printf "%s/%s" (include "xfsc-tenant-gateway.namespace" .) (include "xfsc-tenant-gateway.tenantId" .) -}}
 {{- end -}}
 {{- end }}
 
@@ -112,3 +112,7 @@ Selector labels.
 app.kubernetes.io/name: {{ include "tenant.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+
+{{- define "xfsc-tenant-gateway.group" -}}
+{{- default (include "xfsc-tenant-gateway.tenantId" .) .Values.tenant.group -}}
+{{- end -}}
