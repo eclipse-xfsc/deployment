@@ -27,7 +27,7 @@ walletJWT:
   keycloakBaseURL: https://auth.example.domain
   issuer: ""
   jwksURI: ""
-  audiences: [wallet]
+  audiences: [account]
 
 ocm_holder:
   - name: credentials-list
