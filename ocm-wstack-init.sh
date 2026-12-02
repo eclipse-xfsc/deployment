@@ -15,5 +15,5 @@ STORAGE_CLASS=$(kubectl get storageclass -o jsonpath='{.items[?(@.metadata.annot
 helm install -n ocm-wstack ocm-wstack XFSC/Applicationsets/chart -f XFSC/Applicationsets/values/06_ocm_wstack-values.yaml --set storageClass="$STORAGE_CLASS"
 ./check-applicationset.sh ocm-wstack argocd
 
-helm install $TENANT xfsc/tenant/chart -f xfsc/tenant/values/tenant-ocm-wstack-values.yaml --set tenant.domain="$DOMAIN" -n ocm-wstack
+helm install $TENANT xfsc/tenant/ocm-wstack -f xfsc/tenant/values/tenant-ocm-wstack-values.yaml --set tenant.domain="$DOMAIN" -n ocm-wstack
 

@@ -1,6 +1,14 @@
 nameOverride: ""
 fullnameOverride: ""
 
+referenceGrant:
+  enabled: true
+  sourceNamespace: pcm-cloud
+  services:
+    - storage-service
+    - credential-retrieval-service
+    - credential-verification-service
+
 tenant:
   id: demo-tenant
   groupid: ocm-wstack

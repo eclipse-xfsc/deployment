@@ -12,8 +12,8 @@ spec:
   parentRef:
     group: gateway.networking.k8s.io
     kind: Gateway
-    name: envoy-gateway
-    namespace: infrastructure
+    name: {{ .Values.gateway.name | quote }}
+    namespace: {{ .Values.gateway.namespace | quote }}
   listeners:
     - name: {{ .Values.listenerSet.listenerName | default "https" | quote }}
       hostname: {{ include "xfsc-tenant-gateway.hostname" . | quote }}

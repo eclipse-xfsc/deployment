@@ -1,9 +1,23 @@
+tenant:
+  id: demo-tenant
+  namespace: pcm-cloud
+  groupid: pcm-cloud
+  group: demo-tenant
+  subdomain: ""
+  domain: dccuitl.de
+
+webUI:
+  enabled: true
+  backend:
+    name: web-ui-web-ui-service
+    port: 3000
+
 walletJWT:
   extAuth:
     enabled: true
     filterOrderConfigured: true
     backend:
-      name: cloud-wallet-account-service
+      name: account-service
       port: 9000
       namespace: ""
 
@@ -20,28 +34,28 @@ ocm_holder:
     path: /api/credentials
     method: POST
     targetPathTemplate: /v1/tenants/{tenant}/storage/{region}/{country}/{sub}/credentials
-    backend: {name: credential-storage-service, port: 8080}
+    backend: {name: storage-service, port: 8080, namespace: ocm-wstack}
 
   - name: credentials-filter
     enabled: true
     path: /api/credentials/filter
     method: POST
     targetPathTemplate: /v1/tenants/{tenant}/storage/{region}/{country}/{sub}/credentials
-    backend: {name: credential-storage-service, port: 8080}
+    backend: {name: storage-service, port: 8080, namespace: ocm-wstack}
 
   - name: offerings-list
     enabled: true
     path: /api/offers
     method: GET
     targetPathTemplate: /v1/tenants/{tenant}/offering/list/{sub}
-    backend: {name: credential-retrieval-service, port: 8080}
+    backend: {name: credential-retrieval-service, port: 8080, namespace: ocm-wstack}
 
   - name: offerings-create
     enabled: true
     path: /api/offers
     method: PUT
     targetPathTemplate: /v1/tenants/{tenant}/offering/retrieve/{sub}
-    backend: {name: credential-retrieval-service, port: 8080}
+    backend: {name: credential-retrieval-service, port: 8080, namespace: ocm-wstack}
 
   - name: offerings-accept
     enabled: true
@@ -49,14 +63,14 @@ ocm_holder:
     pathType: PathPrefix
     method: DELETE
     targetPathTemplate: /v1/tenants/{tenant}/offering/clear/{sub}/{suffix}
-    backend: {name: credential-retrieval-service, port: 8080}
+    backend: {name: credential-retrieval-service, port: 8080, namespace: ocm-wstack}
 
   - name: presentations-list
     enabled: true
     path: /api/presentations
     method: GET
     targetPathTemplate: /v1/tenants/{tenant}/internal/list/proofs/{sub}
-    backend: {name: credential-verification-service, port: 8080}
+    backend: {name: credential-verification-service, port: 8080, namespace: ocm-wstack}
 
   - name: presentations-fulfill
     enabled: false
@@ -64,30 +78,30 @@ ocm_holder:
     pathType: PathPrefix
     method: POST
     targetPathTemplate: /v1/tenants/{tenant}/internal/proofs/proof/request/{suffix}
-    backend: {name: credential-verification-service, port: 8080}
+    backend: {name: credential-verification-service, port: 8080, namespace: ocm-wstack}
 
 pcm_cloud:
   - name: profile
     path: /api/account
     method: GET
-    backend: {name: cloud-wallet-account-service, port: 8080}
+    backend: {name: account-service, port: 8080}
 
   - name: settings-get
     path: /api/configuration/user
     method: GET
-    backend: {name: cloud-wallet-account-service, port: 8080}
+    backend: {name: account-service, port: 8080}
 
   - name: settings-update
     path: /api/configuration/user
     method: PUT
-    backend: {name: cloud-wallet-account-service, port: 8080}
+    backend: {name: account-service, port: 8080}
 
   - name: language
     path: /api/configuration/language
     method: PUT
-    backend: {name: cloud-wallet-account-service, port: 8080}
+    backend: {name: account-service, port: 8080}
 
   - name: history
     path: /api/history
     method: GET
-    backend: {name: cloud-wallet-account-service, port: 8080}
+    backend: {name: account-service, port: 8080}

@@ -1,0 +1,59 @@
+nameOverride: ''
+fullnameOverride: ''
+tenant:
+  id: tenant_space
+  subdomain: ''
+  domain: domain.com
+  key: eckey
+  group: default
+  type: StatusList2021
+  region: EU
+  country: DE
+  namespace: ocm-wstack
+  groupid: ocm-wstack
+certificate:
+  enabled: true
+  secretName: ''
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
+    group: cert-manager.io
+  duration: ''
+  renewBefore: ''
+  privateKey:
+    algorithm: RSA
+    size: 4096
+listenerSet:
+  annotations: {}
+  listenerName: https
+  port: 443
+  allowedRoutes:
+    namespaces:
+      from: Same
+httpRoute:
+  annotations:
+    external-dns.kubernetes.io/ttl: '240'
+walletJWT:
+  extAuth:
+    enabled: true
+    filterOrderConfigured: false
+    timeout: 2s
+    backend:
+      name: account-service
+      namespace: ''
+      port: 9000
+  holderLuaEnabled: false
+  presentationOwnershipVerified: false
+  issuer: ''
+  jwksURI: ''
+  audiences: []
+ocm_holder: []
+pcm_cloud: []
+gateway:
+  name: envoy-gateway
+  namespace: infrastructure
+webUI:
+  enabled: true
+  backend:
+    name: web-ui-web-ui-service
+    port: 3000

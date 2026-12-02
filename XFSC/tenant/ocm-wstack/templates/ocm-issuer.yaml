@@ -1,3 +1,8 @@
+{{- $active := list -}}
+{{- range .Values.ocm_issuer -}}
+{{- if or (not (hasKey . "enabled")) .enabled -}}{{- $active = append $active . -}}{{- end -}}
+{{- end -}}
+{{- if $active }}
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -91,3 +96,5 @@ spec:
           weight: {{ $route.backend.weight | default 1 }}
   {{- end }}
   {{- end }}
+
+{{- end }}

@@ -1,8 +1,6 @@
 
 #!/usr/bin/env bash
 
-set -euo pipefail
-
 source ./variables.sh "$@"
 
 INSTALL_OCM_WSTACK="${INSTALL_OCM_WSTACK:-false}"
@@ -225,7 +223,7 @@ echo "######################### Wait for PCM Cloud"
 
 ./check-applicationset.sh pcm-cloud argocd
 
-helm install $TENANT xfsc/tenant/chart -f xfsc/tenant/values/tenant-pcm-cloud-values.yaml --set tenant.domain="$DOMAIN" -n pcm-cloud
+helm install $TENANT xfsc/tenant/pcm-cloud -f xfsc/tenant/values/tenant-pcm-cloud-values.yaml --set tenant.domain="$DOMAIN" -n pcm-cloud
 
 
 echo "######################### PCM Cloud installation completed"

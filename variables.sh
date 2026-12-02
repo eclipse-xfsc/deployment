@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
+
 PROFILE=""
 DOMAIN=""
 EMAIL=""
 DNSTOKEN=""
 TENANT=""
 DISABLE_EXTERNAL_DNS=false
+INSTALL_OCM_WSTACK=false
 
 usage() {
-  echo "Usage: $0 --profile <profile> --domain <domain> --email <email> --tenant <tenant> [--dnstoken <token>] [--disable-external-dns]"
+  echo "Usage: $0 --profile <profile> --domain <domain> --email <email> --tenant <tenant> [--dnstoken <token>] [--disable-external-dns] [--install-ocm-wstack]"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -28,14 +30,22 @@ while [[ $# -gt 0 ]]; do
       esac
       shift 2
       ;;
+
     --disable-external-dns)
       DISABLE_EXTERNAL_DNS=true
       shift
       ;;
+
+    --install-ocm-wstack)
+      INSTALL_OCM_WSTACK=true
+      shift
+      ;;
+
     -h|--help)
       usage
       exit 0
       ;;
+
     *)
       echo "Unknown parameter: $1" >&2
       usage
@@ -49,4 +59,5 @@ if [[ -z "$PROFILE" || -z "$DOMAIN" || -z "$EMAIL" || -z "$TENANT" ]]; then
   exit 1
 fi
 
-export PROFILE DOMAIN EMAIL DNSTOKEN TENANT DISABLE_EXTERNAL_DNS
+export PROFILE DOMAIN EMAIL DNSTOKEN TENANT
+export DISABLE_EXTERNAL_DNS INSTALL_OCM_WSTACK

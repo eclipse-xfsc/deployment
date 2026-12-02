@@ -63,6 +63,7 @@ spec:
               echo "Issuer: ${BASE_URL}"
 
               curl \
+                --fail \
                 --show-error \
                 --retry 10 \
                 --retry-delay 3 \
@@ -76,7 +77,7 @@ spec:
                 "authorizationServers": [
                   "${BASE_URL}"
                 ],
-                "credentialEndpoint": "${BASE_URL}/api/credential",
+                "credentialEndpoint": "${BASE_URL}/api/issuance/credential",
                 "nonceEndpoint": "${BASE_URL}/api/nonce",
                 "statusEndpoint": "${BASE_URL}/api/status",
                 "schemaEndpoint": "${BASE_URL}/api/schema"
