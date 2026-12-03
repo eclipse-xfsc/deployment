@@ -1,4 +1,4 @@
-tag: main
+tag: pcm-cloud
 path: "OCM W-Stack/*"
 name: ocm-wstack
 namespace: ocm-wstack

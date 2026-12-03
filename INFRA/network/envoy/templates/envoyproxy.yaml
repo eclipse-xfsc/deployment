@@ -7,8 +7,6 @@ spec:
   filterOrder:
     - name: envoy.filters.http.ext_authz
       after: envoy.filters.http.jwt_authn
-    - name: envoy.filters.http.lua
-      after: envoy.filters.http.ext_authz
   provider:
     type: Kubernetes
     kubernetes:

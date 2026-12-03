@@ -42,12 +42,15 @@ walletJWT:
       name: account-service
       namespace: ''
       port: 9000
-  holderLuaEnabled: false
   presentationOwnershipVerified: false
   keycloakBaseURL: ''
   issuer: ''
   jwksURI: ''
   audiences: []
+walletProxy:
+  name: pcm-api-proxy
+  port: 8080
+  namespace: ""
 ocm_holder: []
 pcm_cloud: []
 gateway:

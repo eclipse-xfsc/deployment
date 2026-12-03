@@ -16,4 +16,3 @@ helm install -n ocm-wstack ocm-wstack XFSC/Applicationsets/chart -f XFSC/Applica
 ./check-applicationset.sh ocm-wstack argocd
 
 helm install $TENANT xfsc/tenant/ocm-wstack -f xfsc/tenant/values/tenant-ocm-wstack-values.yaml --set tenant.domain="$DOMAIN" --set tenant.id="$TENANT" -n ocm-wstack
-

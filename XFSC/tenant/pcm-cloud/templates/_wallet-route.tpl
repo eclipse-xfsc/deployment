@@ -1,18 +1,26 @@
 {{- define "xfsc-tenant-gateway.walletRoute" -}}
 {{- $root := .root -}}
 {{- $name := printf "%s-%s" (include "xfsc-tenant-gateway.fullname" $root | trunc 48 | trimSuffix "-") .suffix -}}
+{{- $holder := eq .suffix "holder" -}}
 {{- $routes := list -}}
+
 {{- range .routes -}}
-{{- if or (not (hasKey . "enabled")) .enabled -}}{{- $routes = append $routes . -}}{{- end -}}
+  {{- if or (not (hasKey . "enabled")) .enabled -}}
+    {{- $routes = append $routes . -}}
+  {{- end -}}
 {{- end -}}
+
 {{- if $routes }}
-{{- $holder := eq .suffix "holder" }}
 {{- $auth := $root.Values.walletJWT.extAuth }}
-{{- if not $auth.enabled }}{{- fail "Wallet routes require walletJWT.extAuth.enabled" }}{{- end }}
-{{- if not $auth.filterOrderConfigured }}{{- fail "Configure shared EnvoyProxy filter order before enabling wallet routes" }}{{- end }}
-{{- if and $holder (not $root.Values.walletJWT.holderLuaEnabled) }}
-{{- fail "Set walletJWT.holderLuaEnabled=true after verifying Envoy Lua support" }}
+
+{{- if not $auth.enabled }}
+  {{- fail "Wallet routes require walletJWT.extAuth.enabled" }}
 {{- end }}
+
+{{- if not $auth.filterOrderConfigured }}
+  {{- fail "Configure shared EnvoyProxy filter order before enabling wallet routes" }}
+{{- end }}
+
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -29,30 +37,47 @@ spec:
       kind: ListenerSet
       name: {{ include "xfsc-tenant-gateway.fullname" $root }}
       sectionName: {{ $root.Values.listenerSet.listenerName | default "https" | quote }}
+
   hostnames:
     - {{ include "xfsc-tenant-gateway.hostname" $root | quote }}
+
   rules:
   {{- range $routes }}
+
+    {{- if and $holder (eq .name "presentations-fulfill") (not $root.Values.walletJWT.presentationOwnershipVerified) }}
+      {{- fail "Presentation fulfillment requires backend ownership enforcement" }}
+    {{- end }}
+
     - name: {{ .name }}
       matches:
         - path:
             type: {{ .pathType | default "Exact" }}
             value: {{ required "wallet route path required" .path | quote }}
+          {{- if $holder }}
+          method: {{ required "holder method required" .method | quote }}
+          {{- else }}
           {{- with .method }}
           method: {{ . | quote }}
           {{- end }}
+          {{- end }}
+
       filters:
         - type: RequestHeaderModifier
           requestHeaderModifier:
             set:
               - name: X-Tenant-ID
                 value: {{ include "xfsc-tenant-gateway.tenantId" $root | quote }}
+
       {{- if and (not $holder) (or .targetPath .targetPathTemplate) }}
+
+        {{- $target := .targetPath | default "" }}
+        {{- if .targetPathTemplate }}
+          {{- $target = replace "{tenant}" (include "xfsc-tenant-gateway.tenantId" $root) .targetPathTemplate }}
+        {{- end }}
+
         - type: URLRewrite
           urlRewrite:
             path:
-              {{- $target := .targetPath | default "" }}
-              {{- if .targetPathTemplate }}{{- $target = replace "{tenant}" (include "xfsc-tenant-gateway.tenantId" $root) .targetPathTemplate }}{{- end }}
               {{- if eq (.pathType | default "Exact") "PathPrefix" }}
               type: ReplacePrefixMatch
               replacePrefixMatch: {{ $target | quote }}
@@ -61,13 +86,24 @@ spec:
               replaceFullPath: {{ $target | quote }}
               {{- end }}
       {{- end }}
+
       backendRefs:
+        {{- if $holder }}
+        - name: {{ required "walletProxy.name required" $root.Values.walletProxy.name | quote }}
+          port: {{ required "walletProxy.port required" $root.Values.walletProxy.port }}
+          {{- with $root.Values.walletProxy.namespace }}
+          namespace: {{ . | quote }}
+          {{- end }}
+        {{- else }}
         - name: {{ required "wallet backend name required" .backend.name | quote }}
           port: {{ required "wallet backend port required" .backend.port }}
           {{- with .backend.namespace }}
           namespace: {{ . | quote }}
           {{- end }}
+        {{- end }}
+
   {{- end }}
+
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
@@ -78,6 +114,7 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: {{ $name }}
+
   jwt:
     providers:
       - name: keycloak
@@ -89,6 +126,7 @@ spec:
         claimToHeaders:
           - claim: sub
             header: X-Account-ID
+
   extAuth:
     failOpen: false
     timeout: {{ $auth.timeout | quote }}
@@ -105,62 +143,6 @@ spec:
           {{- with $auth.backend.namespace }}
           namespace: {{ . | quote }}
           {{- end }}
-{{- if $holder }}
----
-apiVersion: gateway.envoyproxy.io/v1alpha1
-kind: EnvoyExtensionPolicy
-metadata:
-  name: {{ $name }}-mapping
-spec:
-  targetRefs:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      name: {{ $name }}
-  lua:
-    - type: Inline
-      inline: |
-        local routes = {
-          {{- range $routes }}
-          {{- $target := required "holder targetPathTemplate required" .targetPathTemplate }}
-          {{- $target = replace "{tenant}" (include "xfsc-tenant-gateway.tenantId" $root) $target }}
-          {{- $target = replace "{region}" (required "tenant.region required" $root.Values.tenant.region) $target }}
-          {{- $target = replace "{country}" (required "tenant.country required" $root.Values.tenant.country) $target }}
-          {{- if and (eq .name "presentations-fulfill") (not $root.Values.walletJWT.presentationOwnershipVerified) }}
-          {{- fail "Presentation fulfillment requires backend ownership enforcement; set walletJWT.presentationOwnershipVerified=true only after verification" }}
-          {{- end }}
-          { method = {{ required "holder method required" .method | quote }}, path = {{ .path | trimSuffix "/" | quote }}, prefix = {{ eq (.pathType | default "Exact") "PathPrefix" }}, target = {{ $target | quote }} },
-          {{- end }}
-        }
-        local function segment(value)
-          return value and value:match("^[A-Za-z0-9_-]+$") ~= nil
-        end
-        function envoy_on_request(handle)
-          local h = handle:headers()
-          local sub = h:get("x-account-id")
-          if not segment(sub) then
-            handle:respond({[":status"] = "401"}, "Missing or invalid subject")
-            return
-          end
-          local path, query = h:get(":path"):match("^([^?]*)(.*)$")
-          local method = h:get(":method")
-          for _, r in ipairs(routes) do
-            local suffix = nil
-            if r.prefix and path:sub(1, #r.path + 1) == r.path .. "/" then
-              suffix = path:sub(#r.path + 2)
-            end
-            if method == r.method and ((not r.prefix and path == r.path) or (r.prefix and segment(suffix))) then
-              local target = r.target:gsub("{sub}", function() return sub end)
-              target = target:gsub("{suffix}", function() return suffix or "" end)
-              if target:find("[{}]") then
-                handle:respond({[":status"] = "500"}, "Unresolved route mapping")
-                return
-              end
-              h:replace(":path", target .. query)
-              return
-            end
-          end
-          handle:respond({[":status"] = "404"}, "Unknown holder route")
-        end
-{{- end }}
+
 {{- end -}}
 {{- end -}}

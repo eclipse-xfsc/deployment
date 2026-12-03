@@ -32,9 +32,6 @@ envoy-gateway:
     replicas: 1
   config:
     envoyGateway:
-      extensionApis:
-        enableLua: true
-        enableEnvoyPatchPolicy: true
       logging:
         level:
           default: info
