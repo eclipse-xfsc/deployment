@@ -1,0 +1,20 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyPatchPolicy
+metadata:
+  name: lua-preserve-route
+  namespace: infrastructure
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: envoy-gateway
+  type: JSONPatch
+  priority: 0
+  jsonPatches:
+    - type: type.googleapis.com/envoy.config.listener.v3.Listener
+      name: tcp-443
+      operation:
+        op: add
+        jsonPath: "..http_filters[?match(@.name, '^envoy[.]filters[.]http[.]lua.*$')].typed_config"
+        path: "clear_route_cache"
+        value: false
