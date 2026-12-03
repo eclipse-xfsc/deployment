@@ -12,7 +12,7 @@ spec:
   priority: 0
   jsonPatches:
     - type: type.googleapis.com/envoy.config.listener.v3.Listener
-      name: tcp-443
+      name: infrastructure/envoy-gateway/infrastructure/keycloak-auth/https
       operation:
         op: add
         jsonPath: "..http_filters[?match(@.name, '^envoy[.]filters[.]http[.]lua.*$')].typed_config"
