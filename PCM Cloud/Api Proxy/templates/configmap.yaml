@@ -20,6 +20,11 @@ data:
       map $http_x_tenant_id $valid_tenant { default 0; ~^[A-Za-z0-9_-]+$ 1; }
       map $http_x_account_id $valid_account { default 0; ~^[A-Za-z0-9_-]+$ 1; }
       map $request_method $offer_action { default ''; GET list; PUT retrieve; }
+      map $request_body $offer_accept {
+            default "";
+            "~^\s*\{\s*\"accept\"\s*:\s*true\s*\}\s*$"  true;
+            "~^\s*\{\s*\"accept\"\s*:\s*false\s*\}\s*$" false;
+        }
       server {
         listen 8080;
         client_max_body_size 10m;
@@ -31,11 +36,6 @@ data:
         set $storage {{ .Values.backends.storage }};
         set $retrieval {{ .Values.backends.retrieval }};
         set $verification {{ .Values.backends.verification }};
-        map $request_body $offer_accept {
-            default "";
-            "~^\s*\{\s*\"accept\"\s*:\s*true\s*\}\s*$"  true;
-            "~^\s*\{\s*\"accept\"\s*:\s*false\s*\}\s*$" false;
-        }
         location = /health { return 200 "OK\n"; }
         location ~ ^/api/credentials(/filter)?$ {
           if ($valid_tenant = 0) { return 403; }
