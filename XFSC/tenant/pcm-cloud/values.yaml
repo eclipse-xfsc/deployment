@@ -48,7 +48,7 @@ walletJWT:
   jwksURI: ''
   audiences: []
 walletProxy:
-  name: pcm-api-proxy
+  name: api-proxy
   port: 8080
   namespace: ""
 ocm_holder: []
