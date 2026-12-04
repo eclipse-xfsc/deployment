@@ -3,189 +3,59 @@ kind: ConfigMap
 metadata:
   name: {{ .Release.Name }}-config
 data:
-  offer.js: |
-    function transform(r) {
-      const tenant = r.headersIn['X-Tenant-ID'];
-      const account = r.headersIn['X-Account-ID'];
-
-      const valid = /^[A-Za-z0-9_-]+$/;
-
-      if (!tenant || !account ||
-          !valid.test(tenant) || !valid.test(account)) {
-        r.return(403, 'Invalid identity');
-        return;
-      }
-
-      let body;
-
-      try {
-        body = JSON.parse(r.requestText);
-      } catch (e) {
-        r.return(400, 'Invalid JSON');
-        return;
-      }
-
-      if (!body || !body.offer ||
-          typeof body.offer !== 'object' ||
-          Array.isArray(body.offer)) {
-        r.return(400, 'Missing credential offer');
-        return;
-      }
-
-      const keys = Object.keys(body.offer);
-
-      if (keys.length !== 1) {
-        r.return(400, 'Invalid credential offer');
-        return;
-      }
-
-      const type = keys[0];
-
-      if (type !== 'credential_offer' &&
-          type !== 'credential_offer_uri') {
-        r.return(400, 'Invalid offer type');
-        return;
-      }
-
-      const value = body.offer[type];
-
-      if (typeof value !== 'string' || !value) {
-        r.return(400, 'Invalid offer value');
-        return;
-      }
-
-      r.variables.retrieval_payload = JSON.stringify({
-        tenant_Id: tenant,
-        request_Id: r.variables.request_id,
-        group_Id: account,
-        offer: {
-          [type]: value
-        }
-      });
-
-      r.internalRedirect('@retrieve_offer');
-    }
-
-    export default { transform };
-
   nginx.conf: |
-    load_module modules/ngx_http_js_module.so;
-
     worker_processes auto;
     pid /tmp/nginx.pid;
     error_log /dev/stderr warn;
-
-    events {
-      worker_connections 1024;
-    }
-
+    events { worker_connections 1024; }
     http {
       access_log off;
-
       client_body_temp_path /tmp/client_body;
-      proxy_temp_path       /tmp/proxy;
-      fastcgi_temp_path     /tmp/fastcgi;
-      uwsgi_temp_path       /tmp/uwsgi;
-      scgi_temp_path        /tmp/scgi;
-
+      proxy_temp_path /tmp/proxy;
+      fastcgi_temp_path /tmp/fastcgi;
+      uwsgi_temp_path /tmp/uwsgi;
+      scgi_temp_path /tmp/scgi;
       resolver {{ .Values.resolver }} valid=30s ipv6=off;
       resolver_timeout 5s;
-
-      js_import offer from /etc/nginx/offer.js;
-      js_var $retrieval_payload;
-
-      map $http_x_tenant_id $valid_tenant {
-        default 0;
-        ~^[A-Za-z0-9_-]+$ 1;
-      }
-
-      map $http_x_account_id $valid_account {
-        default 0;
-        ~^[A-Za-z0-9_-]+$ 1;
-      }
-
+      map $http_x_tenant_id $valid_tenant { default 0; ~^[A-Za-z0-9_-]+$ 1; }
+      map $http_x_account_id $valid_account { default 0; ~^[A-Za-z0-9_-]+$ 1; }
+      map $request_method $offer_action { default ''; GET list; PUT retrieve; }
       server {
         listen 8080;
-
         client_max_body_size 10m;
-
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header Authorization "";
-
         proxy_connect_timeout 5s;
         proxy_read_timeout 60s;
-
         set $storage {{ .Values.backends.storage }};
         set $retrieval {{ .Values.backends.retrieval }};
         set $verification {{ .Values.backends.verification }};
-
-        location = /health {
-          return 200 "OK\n";
-        }
-
+        location = /health { return 200 "OK\n"; }
         location ~ ^/api/credentials(/filter)?$ {
           if ($valid_tenant = 0) { return 403; }
           if ($valid_account = 0) { return 403; }
           if ($request_method != POST) { return 405; }
-
           proxy_pass http://$storage/v1/tenants/$http_x_tenant_id/storage/{{ .Values.storage.region }}/{{ .Values.storage.country }}/$http_x_account_id/credentials$is_args$args;
         }
-
         location = /api/offers {
           if ($valid_tenant = 0) { return 403; }
           if ($valid_account = 0) { return 403; }
-
-          error_page 418 = @transform_offer;
-
-          if ($request_method = PUT) {
-            return 418;
-          }
-
-          if ($request_method != GET) {
-            return 405;
-          }
-
-          proxy_pass http://$retrieval/v1/tenants/$http_x_tenant_id/offering/list/$http_x_account_id$is_args$args;
+          if ($offer_action = '') { return 405; }
+          proxy_pass http://$retrieval/v1/tenants/$http_x_tenant_id/offering/$offer_action/$http_x_account_id$is_args$args;
         }
-
-        location @transform_offer {
-          client_max_body_size 256k;
-          client_body_buffer_size 256k;
-          js_content offer.transform;
-        }
-
-        location @retrieve_offer {
-          proxy_method PUT;
-
-          proxy_set_header Connection "";
-          proxy_set_header Authorization "";
-          proxy_set_header Content-Type application/json;
-          proxy_set_header Content-Length $retrieval_payload_length;
-
-          proxy_set_body $retrieval_payload;
-
-          proxy_pass http://$retrieval/v1/tenants/$http_x_tenant_id/offering/retrieve/$http_x_account_id$is_args$args;
-        }
-
         location ~ ^/api/offers/accept/(?<offer_id>[A-Za-z0-9_-]+)$ {
           if ($valid_tenant = 0) { return 403; }
           if ($valid_account = 0) { return 403; }
           if ($request_method != DELETE) { return 405; }
-
           proxy_pass http://$retrieval/v1/tenants/$http_x_tenant_id/offering/clear/$http_x_account_id/$offer_id$is_args$args;
         }
-
         location = /api/presentations {
           if ($valid_tenant = 0) { return 403; }
           if ($valid_account = 0) { return 403; }
           if ($request_method != GET) { return 405; }
-
           proxy_pass http://$verification/v1/tenants/$http_x_tenant_id/internal/list/proofs/$http_x_account_id$is_args$args;
         }
-
-        location / {
-          return 404;
-        }
+        location / { return 404; }
       }
     }
