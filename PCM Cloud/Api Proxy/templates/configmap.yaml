@@ -31,6 +31,11 @@ data:
         set $storage {{ .Values.backends.storage }};
         set $retrieval {{ .Values.backends.retrieval }};
         set $verification {{ .Values.backends.verification }};
+        map $request_body $offer_accept {
+            default "";
+            "~^\s*\{\s*\"accept\"\s*:\s*true\s*\}\s*$"  true;
+            "~^\s*\{\s*\"accept\"\s*:\s*false\s*\}\s*$" false;
+        }
         location = /health { return 200 "OK\n"; }
         location ~ ^/api/credentials(/filter)?$ {
           if ($valid_tenant = 0) { return 403; }
