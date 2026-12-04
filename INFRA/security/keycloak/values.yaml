@@ -37,7 +37,7 @@ httpRoute:
 keycloak:
   replicaCount: 1
   image:
-      tag: 1.0.20
+      tag: 1.0.22
   keycloak:
       database:
         url: jdbc:postgresql://postgres:5432/keycloak
