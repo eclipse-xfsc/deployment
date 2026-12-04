@@ -45,10 +45,21 @@ data:
           proxy_pass http://$retrieval/v1/tenants/$http_x_tenant_id/offering/$offer_action/$http_x_account_id$is_args$args;
         }
         location ~ ^/api/offers/accept/(?<offer_id>[A-Za-z0-9_-]+)$ {
-          if ($valid_tenant = 0) { return 403; }
-          if ($valid_account = 0) { return 403; }
-          if ($request_method != DELETE) { return 405; }
-          proxy_pass http://$retrieval/v1/tenants/$http_x_tenant_id/offering/clear/$http_x_account_id/$offer_id$is_args$args;
+            if ($valid_tenant = 0) { return 403; }
+            if ($valid_account = 0) { return 403; }
+            if ($request_method != DELETE) { return 405; }
+
+            client_body_buffer_size 16k;
+            client_max_body_size 16k;
+            proxy_request_buffering on;
+
+            proxy_set_header Connection "";
+            proxy_set_header Authorization "";
+            proxy_set_header Content-Type application/json;
+
+            proxy_set_body '{"accept":$offer_accept,"holderKey":"$http_x_holder_key","holderNamespace":"$http_x_holder_namespace","holderGroup":"$http_x_holder_group","tx_code":""}';
+
+            proxy_pass http://$retrieval/v1/tenants/$http_x_tenant_id/offering/clear/$http_x_account_id/$offer_id$is_args$args;
         }
         location = /api/presentations {
           if ($valid_tenant = 0) { return 403; }
