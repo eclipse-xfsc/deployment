@@ -1,17 +1,17 @@
 targetNamespace:
   create: true
-  name: pcm-cloud
+  name: demo-tenant
   labels:
-    xsfc.io/zone: pcm-cloud
+    xsfc.io/zone: demo-tenant
 
 openbao:
-  storeMountPath: pcm-cloud/system
+  storeMountPath: demo-tenant/system
   storeSecretPrefix: ""
   resourceProvisioner:
-    engineMountPrefix: pcm-cloud
+    engineMountPrefix: demo-tenant
     serviceAccount:
       create: true
-      name: pcm-cloud-resource-provisioner
+      name: demo-tenant-resource-provisioner
     tokenTTL: 15m
     tokenMaxTTL: 1h
     serviceToken:
@@ -20,7 +20,7 @@ openbao:
 
 clusterSecretStore:
   enabled: true
-  name: pcm-cloud-openbao
+  name: demo-tenant-openbao
   allowedNamespaces: []
 
 secretStore:

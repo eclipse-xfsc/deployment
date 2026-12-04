@@ -453,6 +453,16 @@ spec:
               }
               POLICY
 
+              {{- with .Values.openbao.resourceProvisioner.additionalPolicyRules }}
+              cat >> /tmp/resource-policy.hcl <<'ADDITIONAL_POLICY'
+              {{- range . }}
+              path {{ required "additionalPolicyRules.path is required" .path | toJson }} {
+                capabilities = {{ required "additionalPolicyRules.capabilities is required" .capabilities | toJson }}
+              }
+              {{- end }}
+              ADDITIONAL_POLICY
+              {{- end }}
+
               echo "Writing resource provisioner policy ${RESOURCE_POLICY}..."
 
               bao policy write \

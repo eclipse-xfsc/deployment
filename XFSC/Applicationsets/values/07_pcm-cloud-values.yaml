@@ -1,7 +1,7 @@
 tag: pcm-cloud
 path: "PCM Cloud/*"
-name: pcm-cloud
-namespace: pcm-cloud
+name: ""
+namespace: ""
 matrix: 
   enabled: false
 revisionHistoryLimit: 3
@@ -10,7 +10,7 @@ excludes:
  - "PCM Cloud/Plugin Discovery Service"
  - "PCM Cloud/Plugins"
 project:
-  name: pcm-cloud
+  name: ""
   description: Argo-CD-Projekt für PCM Cloud
 sourceRepos: 
   - https://github.com/eclipse-xfsc/deployment.git
