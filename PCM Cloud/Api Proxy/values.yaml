@@ -26,3 +26,7 @@ resources:
   limits:
     cpu: 500m
     memory: 128Mi
+
+# Opt in only after verifying key binding and selective disclosure end to end.
+presentationApproval:
+  enabled: true
