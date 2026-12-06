@@ -70,15 +70,30 @@ ocm_holder:
     enabled: true
     path: /api/presentations
     method: GET
-    targetPathTemplate: /v1/tenants/{tenant}/internal/list/proofs/{sub}
+    targetPathTemplate: /v1/tenants/{tenant}/holder/{sub}/presentations
     backend: {name: credential-verification-service, port: 8080, namespace: ocm-wstack}
 
-  - name: presentations-fulfill
+  - name: presentations-create
+    enabled: true
+    path: /api/presentations
+    method: POST
+    targetPathTemplate: /v1/tenants/{tenant}/holder/{sub}/presentations
+    backend: {name: credential-verification-service, port: 8080, namespace: ocm-wstack}
+
+  - name: presentations-detail
+    enabled: true
+    path: /api/presentations
+    pathType: PathPrefix
+    method: GET
+    targetPathTemplate: /v1/tenants/{tenant}/holder/{sub}/presentations/{suffix}
+    backend: {name: credential-verification-service, port: 8080, namespace: ocm-wstack}
+
+  - name: presentations-action
     enabled: false
-    path: /api/presentations/fulfill
+    path: /api/presentations
     pathType: PathPrefix
     method: POST
-    targetPathTemplate: /v1/tenants/{tenant}/internal/proofs/proof/request/{suffix}
+    targetPathTemplate: /v1/tenants/{tenant}/holder/{sub}/presentations/{suffix}
     backend: {name: credential-verification-service, port: 8080, namespace: ocm-wstack}
 
 pcm_cloud:
