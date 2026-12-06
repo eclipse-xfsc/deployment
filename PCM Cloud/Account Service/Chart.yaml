@@ -5,5 +5,5 @@ name: account-service
 version: 1.0.3
 dependencies:
   - name: account-service
-    version: 1.0.17-alpha.helm
+    version: 1.0.18-alpha.helm
     repository: oci://node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/pcm-cloud
