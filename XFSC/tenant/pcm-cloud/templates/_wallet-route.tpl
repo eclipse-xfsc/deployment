@@ -2,13 +2,7 @@
 {{- $root := .root -}}
 {{- $name := printf "%s-%s" (include "xfsc-tenant-gateway.fullname" $root | trunc 48 | trimSuffix "-") .suffix -}}
 {{- $holder := eq .suffix "holder" -}}
-{{- $routes := list -}}
-
-{{- range .routes -}}
-  {{- if or (not (hasKey . "enabled")) .enabled -}}
-    {{- $routes = append $routes . -}}
-  {{- end -}}
-{{- end -}}
+{{- $routes := .routes -}}
 
 {{- if $routes }}
 {{- $auth := $root.Values.walletJWT.extAuth }}
@@ -31,6 +25,7 @@ metadata:
   annotations:
     {{- toYaml . | nindent 4 }}
   {{- end }}
+
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
@@ -109,6 +104,7 @@ apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
   name: {{ $name }}-jwt
+
 spec:
   targetRefs:
     - group: gateway.networking.k8s.io
