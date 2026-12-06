@@ -34,6 +34,16 @@ data:
         ~^[A-Za-z0-9_-]+$ 1;
       }
 
+      map "$valid_tenant:$valid_account" $valid_context {
+        default 0;
+        "1:1" 1;
+      }
+
+      map "$uri:$valid_context" $deny_request {
+        default 0;
+        ~^/api/.*:0$ 1;
+      }
+
       map $request_method $offer_action {
         default '';
         GET list;
@@ -41,7 +51,7 @@ data:
       }
 
       map $request_body $offer_accept {
-        default "";
+        default "null";
         "~^\s*\{\s*\"accept\"\s*:\s*true\s*\}\s*$" true;
         "~^\s*\{\s*\"accept\"\s*:\s*false\s*\}\s*$" false;
       }
@@ -52,8 +62,28 @@ data:
         client_max_body_size 10m;
 
         proxy_http_version 1.1;
+
+        # Common upstream headers
         proxy_set_header Connection "";
         proxy_set_header Authorization "";
+
+        # Trusted account context
+        proxy_set_header X-TenantId $http_x_tenant_id;
+        proxy_set_header X-GroupId $http_x_account_id;
+
+        # Remove obsolete or externally supplied signing context
+        proxy_set_header X-Namespace "";
+        proxy_set_header X-Group "";
+        proxy_set_header X-Host "";
+        proxy_set_header X-Key "";
+        proxy_set_header X-Did "";
+        proxy_set_header X-Sign-Key "";
+        proxy_set_header X-Sign-Namespace "";
+        proxy_set_header X-Sign-Group "";
+        proxy_set_header X-Holder-Key "";
+        proxy_set_header X-Holder-Namespace "";
+        proxy_set_header X-Holder-Group "";
+        proxy_set_header X-Holder-JWK-Thumbprint "";
 
         proxy_connect_timeout 5s;
         proxy_read_timeout 60s;
@@ -62,42 +92,43 @@ data:
         set $retrieval {{ .Values.backends.retrieval }};
         set $verification {{ .Values.backends.verification }};
 
+        # Require authenticated context for API requests.
+        if ($deny_request = 1) {
+          return 403;
+        }
+
         location = /health {
           return 200 "OK\n";
         }
 
         # Credential Storage
         location ~ ^/api/credentials(/filter)?$ {
-          if ($valid_tenant = 0) { return 403; }
-          if ($valid_account = 0) { return 403; }
-          if ($request_method != POST) { return 405; }
+          if ($request_method != POST) {
+            return 405;
+          }
 
           proxy_pass http://$storage/v1/tenants/$http_x_tenant_id/storage/{{ .Values.storage.region }}/{{ .Values.storage.country }}/$http_x_account_id/credentials$is_args$args;
         }
 
         # Credential Offerings
         location = /api/offers {
-          if ($valid_tenant = 0) { return 403; }
-          if ($valid_account = 0) { return 403; }
-          if ($offer_action = '') { return 405; }
+          if ($offer_action = '') {
+            return 405;
+          }
 
           proxy_pass http://$retrieval/v1/tenants/$http_x_tenant_id/offering/$offer_action/$http_x_account_id$is_args$args;
         }
 
         # Accept or reject Credential Offering
         location ~ ^/api/offers/accept/(?<offer_id>[A-Za-z0-9_-]+)$ {
-          if ($valid_tenant = 0) { return 403; }
-          if ($valid_account = 0) { return 403; }
-          if ($request_method != DELETE) { return 405; }
+          if ($request_method != DELETE) {
+            return 405;
+          }
 
           client_body_buffer_size 16k;
           client_max_body_size 16k;
 
           proxy_request_buffering on;
-
-          proxy_set_header Connection "";
-          proxy_set_header Authorization "";
-          proxy_set_header Content-Type application/json;
 
           proxy_set_body '{"accept":$offer_accept,"holderKey":"$http_x_holder_key","holderNamespace":"$http_x_holder_namespace","holderGroup":"$http_x_holder_group","tx_code":""}';
 
@@ -106,18 +137,9 @@ data:
 
         # List and create presentations
         location = /api/presentations {
-          if ($valid_tenant = 0) { return 403; }
-          if ($valid_account = 0) { return 403; }
-          if ($request_method !~ ^(GET|POST)$) { return 405; }
-
-          proxy_set_header Connection "";
-          proxy_set_header Authorization "";
-
-          proxy_set_header X-TenantId $http_x_tenant_id;
-          proxy_set_header X-GroupId $http_x_account_id;
-          proxy_set_header X-Namespace $http_x_tenant_id;
-          proxy_set_header X-Group $http_x_account_id;
-          proxy_set_header X-Host $host;
+          if ($request_method !~ ^(GET|POST)$) {
+            return 405;
+          }
 
           proxy_read_timeout 130s;
 
@@ -126,18 +148,9 @@ data:
 
         # Presentation details and candidates
         location ~ ^/api/presentations/(?<presentation_id>[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?<presentation_detail>/candidates)?$ {
-          if ($valid_tenant = 0) { return 403; }
-          if ($valid_account = 0) { return 403; }
-          if ($request_method != GET) { return 405; }
-
-          proxy_set_header Connection "";
-          proxy_set_header Authorization "";
-
-          proxy_set_header X-TenantId $http_x_tenant_id;
-          proxy_set_header X-GroupId $http_x_account_id;
-          proxy_set_header X-Namespace $http_x_tenant_id;
-          proxy_set_header X-Group $http_x_account_id;
-          proxy_set_header X-Host $host;
+          if ($request_method != GET) {
+            return 405;
+          }
 
           proxy_read_timeout 130s;
 
@@ -146,24 +159,14 @@ data:
 
         # Approve or reject presentation
         location ~ ^/api/presentations/(?<action_id>[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/(?<presentation_action>approve|reject)$ {
-          if ($valid_tenant = 0) { return 403; }
-          if ($valid_account = 0) { return 403; }
-          if ($request_method != POST) { return 405; }
+          if ($request_method != POST) {
+            return 405;
+          }
 
           client_max_body_size 16k;
           client_body_buffer_size 16k;
 
           proxy_request_buffering on;
-
-          proxy_set_header Connection "";
-          proxy_set_header Authorization "";
-
-          proxy_set_header X-TenantId $http_x_tenant_id;
-          proxy_set_header X-GroupId $http_x_account_id;
-          proxy_set_header X-Namespace $http_x_tenant_id;
-          proxy_set_header X-Group $http_x_account_id;
-          proxy_set_header X-Host $host;
-
           proxy_read_timeout 130s;
 
           proxy_pass http://$verification/v1/tenants/$http_x_tenant_id/api/presentation/presentations/$action_id/$presentation_action$is_args$args;
