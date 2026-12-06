@@ -1,6 +1,5 @@
 
 #!/usr/bin/env bash
-set -euo pipefail
 
 APPSET_NAME="${1:?Usage: $0 <applicationset-name> [argocd-namespace]}"
 ARGOCD_NAMESPACE="${2:-argocd}"

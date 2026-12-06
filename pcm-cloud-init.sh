@@ -203,27 +203,30 @@ echo "Discovery:    ${KEYCLOAK_URL}/realms/${TENANT}/.well-known/openid-configur
 
 echo "######################### Install PCM Cloud namespace"
 
-helm install -n security pcm-cloud-namespace \
+helm install -n security $TENANT-namespace \
   INFRA/app-management/app-namespace \
-  -f INFRA/app-management/app-namespace-values/pcm-cloud-values.yaml
+  -f XFSC/tenant/values/namespaces/$TENANT.yaml
 
 # Install PCM Cloud ApplicationSet
 
 echo "######################### Install PCM Cloud"
 
-helm install -n pcm-cloud pcm-cloud \
+helm install -n $TENANT pcm-cloud \
   XFSC/Applicationsets/chart \
   -f XFSC/Applicationsets/values/07_pcm-cloud-values.yaml \
   --set-string domain="$DOMAIN" \
-  --set-string tenantId="$TENANT"
+  --set-string tenantId="$TENANT"\
+  --set-string namespace="$TENANT"\
+  --set-string project.name="$TENANT"\
+  --set-string name="$TENANT"
 
 # Wait for ApplicationSet
 
 echo "######################### Wait for PCM Cloud"
 
-./check-applicationset.sh pcm-cloud argocd
+./check-applicationset.sh $TENANT argocd
 
-helm install $TENANT xfsc/tenant/pcm-cloud -f xfsc/tenant/values/tenant-pcm-cloud-values.yaml --set tenant.domain="$DOMAIN" --set tenant.id="$TENANT" --set walletJWT.keycloakBaseURL="https://auth.$DOMAIN" -n pcm-cloud
+helm install $TENANT xfsc/tenant/pcm-cloud -f xfsc/tenant/values/tenant-pcm-cloud-values.yaml --set tenant.domain="$DOMAIN" --set tenant.id="$TENANT" --set walletJWT.keycloakBaseURL="https://auth.$DOMAIN" -n $TENANT
 
 
 echo "######################### PCM Cloud installation completed"
