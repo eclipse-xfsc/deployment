@@ -15,7 +15,6 @@ webUI:
 walletProxy:
   name: api-proxy
   port: 8080
-  namespace: pcm-cloud
 
 walletJWT:
   extAuth:

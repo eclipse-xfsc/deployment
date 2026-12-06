@@ -86,9 +86,6 @@ spec:
         {{- if $holder }}
         - name: {{ required "walletProxy.name required" $root.Values.walletProxy.name | quote }}
           port: {{ required "walletProxy.port required" $root.Values.walletProxy.port }}
-          {{- with $root.Values.walletProxy.namespace }}
-          namespace: {{ . | quote }}
-          {{- end }}
         {{- else }}
         - name: {{ required "wallet backend name required" .backend.name | quote }}
           port: {{ required "wallet backend port required" .backend.port }}
