@@ -1,0 +1,32 @@
+replicaCount: 2
+image:
+  repository: nginxinc/nginx-unprivileged
+  tag: "1.28-alpine"
+  pullPolicy: IfNotPresent
+service:
+  port: 8080
+storage:
+  region: EU
+  country: DE
+backends:
+  storage: storage-service.ocm-wstack.svc.cluster.local:8080
+  retrieval: credential-retrieval-service.ocm-wstack.svc.cluster.local:8080
+  verification: credential-verification-service.ocm-wstack.svc.cluster.local:8080
+resolver: kube-dns.kube-system.svc.cluster.local
+networkPolicy:
+  enabled: true
+  envoyNamespace: infrastructure
+  envoyPodLabels:
+    gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+    gateway.envoyproxy.io/owning-gateway-namespace: infrastructure
+resources:
+  requests:
+    cpu: 50m
+    memory: 32Mi
+  limits:
+    cpu: 500m
+    memory: 128Mi
+
+# Opt in only after verifying key binding and selective disclosure end to end.
+presentationApproval:
+  enabled: true

@@ -17,6 +17,24 @@ openbao:
     serviceToken:
       period: 0
       explicitMaxTTL: 0
+    additionalPolicyRules:
+      - path: "+/+/keys"
+        capabilities: [read, list]
+
+      - path: "+/+/keys/*"
+        capabilities: [read]
+
+      - path: "+/+/sign/*"
+        capabilities: [update]
+
+      - path: "sys/mounts/+/+"
+        capabilities: [read]
+
+      - path: "sys/internal/ui/mounts/+/+"
+        capabilities: [read]
+
+      - path: "sys/mounts/+/+/tune"
+        capabilities: [read, sudo]
 
 clusterSecretStore:
   enabled: true

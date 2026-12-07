@@ -1,0 +1,81 @@
+
+domain: example.com
+
+gateway:
+  name: envoy-gateway
+  namespace: infrastructure
+
+certificate:
+  enabled: true
+  secretName: ""
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
+    group: cert-manager.io
+  duration: ""
+  renewBefore: ""
+  privateKey:
+    algorithm: RSA
+    size: 4096
+
+listenerSet:
+  annotations: {}
+  listenerName: https
+  port: 443
+  allowedRoutes:
+    namespaces:
+      from: Same
+
+httpRoute:
+  enabled: true
+  annotations:
+    external-dns.alpha.kubernetes.io/ttl: "240"
+  backend:
+    serviceName: keycloak-keycloak
+    port: 8080
+
+keycloak:
+  replicaCount: 1
+  image:
+      tag: 1.0.22
+  keycloak:
+      database:
+        url: jdbc:postgresql://postgres:5432/keycloak
+        username: keycloak
+        passwordSecretName: ""
+        passwordSecretKey: password
+      bootstrapAdmin:
+        username: admin
+        passwordSecretName: ""
+        passwordSecretKey: password
+      provisioning:
+        enabled: true
+        clientId: xfsc-provisioner
+        # Full master-realm admin access; reduce permissions after bootstrap if appropriate.
+        role: admin
+        image: python:3.12-alpine
+        timeoutSeconds: 300
+  controller:
+    enabled: true
+    image:
+      repository: node-654e3bca7fbeeed18f81d7c7.de-west-1.xaas.plus.cloud/dev-ops/keycloak-controller
+      tag: 1.0.19
+      pullPolicy: IfNotPresent
+    adminUrl: ""
+    adminRealm: master
+    clientId: xfsc-provisioner
+    clientSecret:
+      secretName: ""
+      secretKey: client-secret
+  injection:
+    keycloak:
+      enabled: true
+      needs: postgres,nats
+      replacements:
+        POSTGRES_HOST: KC_DB_URL_HOST
+        POSTGRES_USER: KC_DB_USERNAME
+        POSTGRES_PASSWORD: KC_DB_PASSWORD
+    controller:
+      enabled: true
+      needs: nats
+      replacements: {}

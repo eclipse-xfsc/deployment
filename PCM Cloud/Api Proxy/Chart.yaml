@@ -1,0 +1,6 @@
+apiVersion: v2
+name: api-proxy
+description: Internal PCM holder API reverse proxy
+version: 0.1.4
+appVersion: "1.28"
+type: application

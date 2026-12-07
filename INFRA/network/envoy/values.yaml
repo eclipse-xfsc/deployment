@@ -6,12 +6,9 @@ gateway:
   namespace: infrastructure
   http:
     port: 80
-  # Needed so cert-manager's HTTP-01 solver routes from tenant namespaces
-  # can attach to the shared HTTP listener.
   allowedRoutes:
     namespaces:
       from: All
-  # Required for tenant ListenerSets to attach later.
   allowedListeners:
     namespaces:
       from: All
@@ -28,8 +25,6 @@ envoyProxy:
       load-balancer.hetzner.cloud/health-check-protocol: tcp
       load-balancer.hetzner.cloud/uses-proxyprotocol: "false"
       load-balancer.hetzner.cloud/disable-private-ingress: "true"
-      # Alternative:
-      # load-balancer.hetzner.cloud/location: nbg1
 
 envoy-gateway:
   enabled: true

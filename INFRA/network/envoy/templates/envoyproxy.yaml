@@ -4,6 +4,9 @@ metadata:
   name: {{ .Values.envoyProxy.name | default "envoy" | quote }}
   namespace: {{ .Values.gateway.namespace | default "infrastructure" | quote }}
 spec:
+  filterOrder:
+    - name: envoy.filters.http.ext_authz
+      after: envoy.filters.http.jwt_authn
   provider:
     type: Kubernetes
     kubernetes:

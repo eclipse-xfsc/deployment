@@ -7,3 +7,5 @@ rendered.yaml
 log.txt
 *.tgz
 **/*.png
+*.zip
+tls-backup

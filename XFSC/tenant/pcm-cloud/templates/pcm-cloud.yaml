@@ -1,0 +1,1 @@
+{{- include "xfsc-tenant-gateway.walletRoute" (dict "root" . "suffix" "pcm-cloud" "routes" .Values.pcm_cloud) }}

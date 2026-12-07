@@ -1,0 +1,28 @@
+targetNamespace:
+  create: true
+  name: demo-tenant
+  labels:
+    xsfc.io/zone: demo-tenant
+
+openbao:
+  storeMountPath: demo-tenant/system
+  storeSecretPrefix: ""
+  resourceProvisioner:
+    engineMountPrefix: demo-tenant
+    serviceAccount:
+      create: true
+      name: demo-tenant-resource-provisioner
+    tokenTTL: 15m
+    tokenMaxTTL: 1h
+    serviceToken:
+      period: 0
+      explicitMaxTTL: 0
+
+clusterSecretStore:
+  enabled: true
+  name: demo-tenant-openbao
+  allowedNamespaces: []
+
+secretStore:
+  enabled: true
+  name: openbao

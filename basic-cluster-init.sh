@@ -1,59 +1,7 @@
 #!/usr/bin/env bash
+source ./variables.sh "$@"
 
-PROFILE=""
-DOMAIN=""
-EMAIL=""
-DNSTOKEN=""
-DISABLE_EXTERNAL_DNS=false
-
-usage() {
-  echo "Usage: $0 --profile <profile> --domain <domain> --email <email> [--dnstoken <token>] [--disable-external-dns]"
-}
-
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --profile)
-      PROFILE="$2"
-      shift 2
-      ;;
-    --domain)
-      DOMAIN="$2"
-      shift 2
-      ;;
-    --email)
-      EMAIL="$2"
-      shift 2
-      ;;
-    --dnstoken)
-      DNSTOKEN="$2"
-      shift 2
-      ;;
-    --disable-external-dns)
-      DISABLE_EXTERNAL_DNS=true
-      shift
-      ;;
-    -h|--help)
-      usage
-      exit 0
-      ;;
-    *)
-      echo "Unknown parameter: $1"
-      usage
-      exit 1
-      ;;
-  esac
-done
-
-if [[ -z "$PROFILE" || -z "$DOMAIN" || -z "$EMAIL" ]]; then
-  usage
-  exit 1
-fi
-
-if [[ "$DISABLE_EXTERNAL_DNS" != "true" && -z "$DNSTOKEN" ]]; then
-  echo "Error: --dnstoken is required unless --disable-external-dns is set."
-  usage
-  exit 1
-fi
+echo "######################### Install basic cluster"
 
 echo "PROFILE=$PROFILE"
 echo "DOMAIN=$DOMAIN"
@@ -76,6 +24,7 @@ helm install -n security eso INFRA/security/eso
 helm repo add kyverno https://kyverno.github.io/kyverno/
 helm dependency build INFRA/security/kyverno
 helm install -n security kyverno INFRA/security/kyverno
+
 ./argocd-bootstrap.sh
 
 helm install -n security infrastructure-namespace INFRA/app-management/app-namespace -f INFRA/app-management/app-namespace-values/infra-values.yaml
@@ -105,4 +54,8 @@ helm install -n infrastructure storage XFSC/Applicationsets/chart -f XFSC/Applic
 helm install -n infrastructure network XFSC/Applicationsets/chart -f XFSC/Applicationsets/values/04_network-values.yaml --set storageClass="$STORAGE_CLASS" --set profile="$PROFILE" --set domain="$DOMAIN" --set email="$EMAIL" "${NETWORK_ARGS[@]}"
 ./check-applicationset.sh network argocd
 helm install -n infrastructure core XFSC/Applicationsets/chart -f XFSC/Applicationsets/values/05_core-values.yaml --set storageClass="$STORAGE_CLASS"
+
+helm dependency build INFRA/security/keycloak
+helm install keycloak INFRA/security/keycloak -n infrastructure --set-string "keycloak.keycloak.hostname=https://auth.${DOMAIN}" --set-string "domain=${DOMAIN}" 
+
 ./check-applicationset.sh core argocd

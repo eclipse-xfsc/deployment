@@ -1,0 +1,24 @@
+{{- if .Values.webUI.enabled }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "xfsc-tenant-gateway.fullname" . }}-web-ui
+  labels:
+    {{- include "xfsc-tenant-gateway.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: {{ include "xfsc-tenant-gateway.fullname" . }}
+      sectionName: {{ .Values.listenerSet.listenerName | quote }}
+  hostnames:
+    - {{ include "xfsc-tenant-gateway.hostname" . | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ required "webUI.backend.name required" .Values.webUI.backend.name | quote }}
+          port: {{ .Values.webUI.backend.port }}
+{{- end }}

@@ -2,11 +2,11 @@ nameOverride: ""
 fullnameOverride: ""
 
 tenant:
-  id: demo-tenant
+  id: ""
   groupid: ocm-wstack
 
   namespace: ocm-wstack
-  group: demo-tenant
+  group: ""
   
   # Empty -> derived from tenant.id by lowercasing and replacing '_' with '-'.
   subdomain: ""
@@ -54,8 +54,8 @@ openbao:
     name: "ocm-wstack-resource-provisioner"
     annotations: {}
   transit:
-    # Empty -> tenant.id
-    mountPath: "ocm-wstack/demo-tenant"
+    # Empty -> tenant.namespace/tenant.id
+    mountPath: ""
     keyType: ecdsa-p256
     additionalKeys: []
   job:
@@ -69,15 +69,44 @@ openbao:
 # - routes without /api/ and without targetPath are forwarded unchanged
 # - every route always gets X-NAMESPACE, X-DID, X-KEY, X-GROUP,
 #   X-HOST, X-TYPE and X-ORIGIN.
-routes:
-  - name: credential-issuance
-    path: /api/credential
+ocm_verifier:
+  # OID4VP: Wallet ruft das signierte Request Object ab.
+  - name: verifier-request-object
+    enabled: true
+    path: /api/verifier/presentation/proof/
+    pathType: PathPrefix
+    targetPathTemplate: /v1/tenants/{tenant}/presentation/proof/
+    method: GET
     backend:
-      name: issuance-service
+      name: credential-verification-service
       port: 8080
+  # OID4VP: Wallet sendet die Präsentation (direct_post).
+  - name: verifier-direct-post
+    enabled: true
+    path: /api/verifier/presentation/proof/
+    pathType: PathPrefix
+    targetPathTemplate: /v1/tenants/{tenant}/presentation/proof/
+    method: POST
+    backend:
+      name: credential-verification-service
+      port: 8080
+  - name: didcomm
+    path: /api/didcomm
+    targetPath: /
+    backend:
+      name: didcomm-connector
+      port: 9090
 
-  - name: credential-issuance-nonce
-    path: /api/nonce
+# Routing rules:
+# - path matching is always Exact
+# - /api/<path> automatically rewrites to /v1/tenants/<tenant.id>/<path>
+# - targetPath overrides the automatic rewrite for special routes
+# - routes without /api/ and without targetPath are forwarded unchanged
+# - every route always gets X-NAMESPACE, X-DID, X-KEY, X-GROUP,
+#   X-HOST, X-TYPE and X-ORIGIN.
+ocm_issuer:
+  - name: credential-issuance
+    path: /api/issuance/credential
     backend:
       name: issuance-service
       port: 8080
@@ -88,20 +117,11 @@ routes:
       name: credential-retrieval-service
       port: 8080
 
-  - name: vctschema
-    pathType: PathPrefix
-    path: /api/schema
-    targetPath: /api/schema
-    backend:
-      name: dummycontentsigner
-      port: 8080
-
   - name: offering-create
     method: POST
-    path: /test/offering/create
-    targetPath: /api/offering/create
+    path: /api/offering/create
     backend:
-      name: offering-dummy-credential-offering-bootstrap
+      name: credential-offering-service
       port: 8080
 
   - name: credential-verification
@@ -110,21 +130,9 @@ routes:
       name: credential-verification-service
       port: 8080
 
-  - name: didcomm
-    path: /api/didcomm
-    targetPath: /
-    backend:
-      name: didcomm-connector
-      port: 9090
-
   - name: openid-configuration
     path: /.well-known/openid-configuration
-    backend:
-      name: pre-authorization-bridge-service
-      port: 8080
-
-  - name: oauth-authorization-server
-    path: /.well-known/oauth-authorization-server
+    targetPath: /.well-known/openid-configuration
     backend:
       name: pre-authorization-bridge-service
       port: 8080
@@ -146,7 +154,6 @@ routes:
 
   - name: status-list
     path: /api/status
-    pathType: PathPrefix
     backend:
       name: status-list-service
       port: 8080
@@ -158,13 +165,6 @@ routes:
       name: signer
       port: 8080
 
-  - name: did-list
-    path: /.well-known/did/list
-    targetPath: /v1/did/list
-    backend:
-      name: signer
-      port: 8080
-  
   - name: did-configuration
     path: /.well-known/did-configuration.json
     targetPath: /v1/did/configuration
@@ -178,3 +178,4 @@ routes:
     backend:
       name: signer
       port: 8080
+

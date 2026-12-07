@@ -1,0 +1,118 @@
+tenant:
+  id: ""
+  namespace: pcm-cloud
+  groupid: pcm-cloud
+  group: ""
+  subdomain: ""
+  domain: domain.com
+
+webUI:
+  enabled: true
+  backend:
+    name: web-ui-web-ui-service
+    port: 3000
+
+walletProxy:
+  name: api-proxy
+  port: 8080
+
+walletJWT:
+  extAuth:
+    enabled: true
+    filterOrderConfigured: true
+    timeout: 5s
+    backend:
+      name: account-service
+      port: 9000
+      namespace: ""
+
+  presentationOwnershipVerified: false
+
+  keycloakBaseURL: https://auth.example.domain
+  issuer: ""
+  jwksURI: ""
+  audiences: [account]
+
+ocm_holder:
+  - name: credentials-list
+    path: /api/credentials
+    method: POST
+    targetPathTemplate: /v1/tenants/{tenant}/storage/{region}/{country}/{sub}/credentials
+    backend: {name: storage-service, port: 8080, namespace: ocm-wstack}
+
+  - name: credentials-filter
+    path: /api/credentials/filter
+    method: POST
+    targetPathTemplate: /v1/tenants/{tenant}/storage/{region}/{country}/{sub}/credentials
+    backend: {name: storage-service, port: 8080, namespace: ocm-wstack}
+
+  - name: offerings-list
+    path: /api/offers
+    method: GET
+    targetPathTemplate: /v1/tenants/{tenant}/offering/list/{sub}
+    backend: {name: credential-retrieval-service, port: 8080, namespace: ocm-wstack}
+
+  - name: offerings-create
+    path: /api/offers
+    method: PUT
+    targetPathTemplate: /v1/tenants/{tenant}/offering/retrieve/{sub}
+    backend: {name: credential-retrieval-service, port: 8080, namespace: ocm-wstack}
+
+  - name: offerings-accept
+    path: /api/offers/accept
+    pathType: PathPrefix
+    method: DELETE
+    targetPathTemplate: /v1/tenants/{tenant}/offering/clear/{sub}/{suffix}
+    backend: {name: credential-retrieval-service, port: 8080, namespace: ocm-wstack}
+
+  - name: presentations-list
+    path: /api/presentations
+    method: GET
+    targetPathTemplate: /v1/tenants/{tenant}/api/presentation/presentations
+    backend: {name: credential-verification-service, port: 8080, namespace: ocm-wstack}
+
+  - name: presentations-create
+    path: /api/presentations
+    method: POST
+    targetPathTemplate: /v1/tenants/{tenant}/api/presentation/presentations
+    backend: {name: credential-verification-service, port: 8080, namespace: ocm-wstack}
+
+  - name: presentations-detail
+    path: /api/presentations
+    pathType: PathPrefix
+    method: GET
+    targetPathTemplate: /v1/tenants/{tenant}/api/presentation/presentations/{suffix}
+    backend: {name: credential-verification-service, port: 8080, namespace: ocm-wstack}
+
+  - name: presentations-action
+    path: /api/presentations
+    pathType: PathPrefix
+    method: POST
+    targetPathTemplate: /v1/tenants/{tenant}/api/presentation/presentations/{suffix}
+    backend: {name: credential-verification-service, port: 8080, namespace: ocm-wstack}
+
+pcm_cloud:
+  - name: profile
+    path: /api/account
+    method: GET
+    backend: {name: account-service, port: 8080}
+
+  - name: settings-get
+    path: /api/configuration/user
+    method: GET
+    backend: {name: account-service, port: 8080}
+
+  - name: settings-update
+    path: /api/configuration/user
+    method: PUT
+    backend: {name: account-service, port: 8080}
+
+  - name: language
+    path: /api/configuration/language
+    method: PUT
+    backend: {name: account-service, port: 8080}
+
+  - name: history
+    path: /api/history
+    method: GET
+    backend: {name: account-service, port: 8080}

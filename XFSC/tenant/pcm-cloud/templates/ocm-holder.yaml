@@ -1,0 +1,1 @@
+{{- include "xfsc-tenant-gateway.walletRoute" (dict "root" . "suffix" "holder" "routes" .Values.ocm_holder) }}
