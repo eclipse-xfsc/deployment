@@ -1,4 +1,4 @@
-tag: pcm-cloud
+tag: main
 path: INFRA/network/*
 name: network
 namespace: infrastructure
