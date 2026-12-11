@@ -1,7 +1,20 @@
+{{- $root := . -}}
+{{- $tenantId := include "xfsc-tenant-gateway.tenantId" . -}}
+{{- $uri := include "xfsc-tenant-gateway.uri" . | trimSuffix "/" -}}
+{{- $tenant := .Values.tenant -}}
+{{- $key := required "tenant.key is required" $tenant.key -}}
+{{- $issuerKid := $tenant.issuerkid | default $key -}}
+{{- $groupId := required "tenant.groupid is required" $tenant.groupid -}}
+{{- $endpoints := .Values.endpoints | default dict -}}
+{{- $tokenPath := $endpoints.token | default "/api/auth/token" -}}
+
 {{- $active := list -}}
 {{- range .Values.ocm_issuer -}}
-{{- if or (not (hasKey . "enabled")) .enabled -}}{{- $active = append $active . -}}{{- end -}}
+  {{- if or (not (hasKey . "enabled")) .enabled -}}
+    {{- $active = append $active . -}}
+  {{- end -}}
 {{- end -}}
+
 {{- if $active }}
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -13,37 +26,92 @@ metadata:
   annotations:
     {{- toYaml . | nindent 4 }}
   {{- end }}
+
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: ListenerSet
       name: {{ include "xfsc-tenant-gateway.fullname" . }}
       sectionName: {{ .Values.listenerSet.listenerName | default "https" | quote }}
+
   hostnames:
     - {{ include "xfsc-tenant-gateway.hostname" . | quote }}
+
   rules:
-  {{- range $route := .Values.ocm_issuer }}
-  {{- $routeEnabled := true }}
-  {{- if hasKey $route "enabled" }}{{- $routeEnabled = $route.enabled }}{{- end }}
-  {{- if $routeEnabled }}
-    {{- $path := required (printf "path is required for route %s" $route.name) $route.path }}
-    {{- $targetPath := $route.targetPath | default "" }}
+    {{- range $route := $active }}
+
+    {{- $routeName := required "route.name is required" $route.name }}
+    {{- $path := $route.path | default "" }}
     {{- $pathType := $route.pathType | default "Exact" }}
-    {{- if $route.targetPathTemplate }}
-      {{- $targetPath = replace "{tenant}" (include "xfsc-tenant-gateway.tenantId" $) $route.targetPathTemplate }}
-    {{- else if and (hasPrefix "/api/" $path) (not $targetPath) }}
-      {{- $targetPath = printf "/v1/tenants/%s/%s" (include "xfsc-tenant-gateway.tenantId" $) (trimPrefix "/api/" $path) }}
+    {{- $targetPath := $route.targetPath | default "" }}
+    {{- $autoRewrite := true }}
+
+    {{- if hasKey $route "autoRewrite" }}
+      {{- $autoRewrite = $route.autoRewrite }}
     {{- end }}
-    - name: {{ $route.name | trunc 63 | trimSuffix "-" }}
+
+    {{- /* Resolve public path template. */}}
+    {{- if $route.pathTemplate }}
+      {{- $path = replace "{tenant}" $tenantId $route.pathTemplate }}
+    {{- end }}
+
+    {{- $path = required
+          (printf "path or pathTemplate is required for route %s" $routeName)
+          $path }}
+
+    {{- if not (hasPrefix "/" $path) }}
+      {{- fail (printf "route %s: path must start with /" $routeName) }}
+    {{- end }}
+
+    {{- /* Validate supported path matching types. */}}
+    {{- if not (has $pathType (list "Exact" "PathPrefix")) }}
+      {{- fail (printf
+            "route %s: unsupported pathType %s"
+            $routeName
+            $pathType) }}
+    {{- end }}
+
+    {{- /* Resolve explicit backend path template. */}}
+    {{- if $route.targetPathTemplate }}
+
+      {{- $targetPath = replace
+            "{tenant}"
+            $tenantId
+            $route.targetPathTemplate }}
+
+    {{- /* Apply automatic tenant-specific API rewrite. */}}
+    {{- else if and
+          $autoRewrite
+          (hasPrefix "/api/" $path)
+          (not $targetPath) }}
+
+      {{- $targetPath = printf
+            "/v1/tenants/%s/%s"
+            $tenantId
+            (trimPrefix "/api/" $path) }}
+
+    {{- end }}
+
+    {{- if and $targetPath (not (hasPrefix "/" $targetPath)) }}
+      {{- fail (printf
+            "route %s: targetPath must start with /"
+            $routeName) }}
+    {{- end }}
+
+    - name: {{ $routeName | trunc 63 | trimSuffix "-" | quote }}
+
       matches:
         - path:
             type: {{ $pathType }}
             value: {{ $path | quote }}
           {{- with $route.method }}
-          method: {{ . | quote }}
+          method: {{ . | upper | quote }}
           {{- end }}
+
       filters:
-        {{- if $targetPath }}
+
+        {{- /* Only rewrite if the backend path differs. */}}
+        {{- if and $targetPath (ne $path $targetPath) }}
         - type: URLRewrite
           urlRewrite:
             path:
@@ -55,46 +123,79 @@ spec:
               replaceFullPath: {{ $targetPath | quote }}
               {{- end }}
         {{- end }}
+
         - type: RequestHeaderModifier
           requestHeaderModifier:
             set:
+
+              - name: X-TENANTID
+                value: {{ $tenantId | quote }}
+
               - name: X-NAMESPACE
-                value: {{ include "xfsc-tenant-gateway.namespace" $ | quote }}
+                value: {{ include "xfsc-tenant-gateway.namespace" $root | quote }}
+
               - name: X-DID
-                value: {{ include "xfsc-tenant-gateway.did" $ | quote }}
+                value: {{ include "xfsc-tenant-gateway.did" $root | quote }}
+
               - name: X-ISSUERKID
-                value: {{ required "tenant.issuerkid is required" $.Values.tenant.key | quote }}
+                value: {{ $issuerKid | quote }}
+
               - name: X-KEY
-                value: {{ required "tenant.key is required" $.Values.tenant.key | quote }}
+                value: {{ $key | quote }}
+
               - name: X-GROUP
-                value: {{ include "xfsc-tenant-gateway.group" $ | quote }}
+                value: {{ include "xfsc-tenant-gateway.group" $root | quote }}
+
               - name: X-GROUPID
-                value: {{ required "tenant.group is required and must not be empty" $.Values.tenant.groupid | quote }}
+                value: {{ $groupId | quote }}
+
               - name: X-HOST
-                value: {{ include "xfsc-tenant-gateway.uri" $ | quote }}
+                value: {{ $uri | quote }}
+
               - name: X-TYPE
-                value: {{ $.Values.tenant.type | default "StatusList2021" | quote }}
+                value: {{ $tenant.type | default "StatusList2021" | quote }}
+
               - name: X-ORIGIN
-                value: {{ include "xfsc-tenant-gateway.uri" $ | quote }}
+                value: {{ $uri | quote }}
+
               - name: X-ENGINE
-                value: "transit"
-              - name: X-Issuer
-                value: {{ include "xfsc-tenant-gateway.uri" $ | quote }}
+                value: {{ $tenant.engine | default "transit" | quote }}
+
+              - name: X-ISSUER
+                value: {{ $uri | quote }}
+
               - name: X-JWKS-URL
-                value: {{ printf "%s/.well-known/jwks.json" (include "xfsc-tenant-gateway.uri" $) | quote }}
+                value: {{ printf "%s/.well-known/jwks.json" $uri | quote }}
+
               - name: X-TOKENENDPOINT
-                value: {{ printf "%s/api/auth/token" (include "xfsc-tenant-gateway.uri" $) | quote }}
-              - name: x-audience-url
-                value: {{ include "xfsc-tenant-gateway.uri" $ | quote }}
-              - name: x-signerkey
-                value: {{ required "tenant.key is required" $.Values.tenant.key | quote }}        
+                value: {{ printf "%s%s" $uri $tokenPath | quote }}
+
+              - name: X-AUDIENCE-URL
+                value: {{ $uri | quote }}
+
+              - name: X-SIGNERKEY
+                value: {{ $key | quote }}
+
       backendRefs:
         - group: ""
           kind: Service
-          name: {{ required (printf "backend.name is required for route %s" $route.name) $route.backend.name | quote }}
-          port: {{ required (printf "backend.port is required for route %s" $route.name) $route.backend.port }}
-          weight: {{ $route.backend.weight | default 1 }}
-  {{- end }}
-  {{- end }}
+          name: {{ required
+                    (printf "backend.name is required for route %s" $routeName)
+                    $route.backend.name | quote }}
 
+          {{- with $route.backend.namespace }}
+          namespace: {{ . | quote }}
+          {{- end }}
+
+          port: {{ required
+                    (printf "backend.port is required for route %s" $routeName)
+                    $route.backend.port | int }}
+
+          {{- if hasKey $route.backend "weight" }}
+          weight: {{ $route.backend.weight | int }}
+          {{- else }}
+          weight: 1
+          {{- end }}
+
+    {{- end }}
 {{- end }}

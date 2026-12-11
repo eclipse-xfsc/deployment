@@ -107,8 +107,25 @@ ocm_verifier:
 ocm_issuer:
   - name: credential-issuance
     path: /api/issuance/credential
+    targetPathTemplate: /v1/tenants/{tenant}/credential
+    method: POST
     backend:
       name: issuance-service
+      port: 8080
+
+  - name: nonce
+    path: /api/nonce
+    method: POST
+    backend:
+      name: issuance-service
+      port: 8080
+
+  - name: vctschema
+    pathType: PathPrefix
+    path: /api/schema
+    targetPath: /api/schema
+    backend:
+      name: dummycontentsigner
       port: 8080
 
   - name: credential-offering
@@ -130,13 +147,23 @@ ocm_issuer:
       name: credential-verification-service
       port: 8080
 
+  # Authorization Server Discovery
   - name: openid-configuration
     path: /.well-known/openid-configuration
+    method: GET
+    backend:
+      name: pre-authorization-bridge-service
+      port: 8080
+
+  - name: oauth-authorization-server
+    path: /.well-known/oauth-authorization-server
+    method: GET
     targetPath: /.well-known/openid-configuration
     backend:
       name: pre-authorization-bridge-service
       port: 8080
 
+  # Token endpoint
   - name: pre-authorization-token
     method: POST
     path: /api/auth/token
@@ -145,22 +172,36 @@ ocm_issuer:
       name: pre-authorization-bridge-service
       port: 8080
 
+  - name: pre-authorization-token-compat
+    method: POST
+    path: /token
+    backend:
+      name: pre-authorization-bridge-service
+      port: 8080
+
+  # Credential Issuer Discovery
   - name: openid-credential-issuer
     path: /.well-known/openid-credential-issuer
+    method: GET
     targetPathTemplate: /v1/tenants/{tenant}/.well-known/openid-credential-issuer
     backend:
       name: well-known-service
       port: 8080
 
+  # Status lists
   - name: status-list
     path: /api/status
+    pathType: PathPrefix
+    method: GET
     backend:
       name: status-list-service
       port: 8080
 
+  # DID
   - name: did-document
     path: /.well-known/did.json
     targetPath: /v1/did/document
+    method: GET
     backend:
       name: signer
       port: 8080
@@ -168,6 +209,7 @@ ocm_issuer:
   - name: did-configuration
     path: /.well-known/did-configuration.json
     targetPath: /v1/did/configuration
+    method: GET
     backend:
       name: signer
       port: 8080
@@ -175,7 +217,7 @@ ocm_issuer:
   - name: jwks
     path: /.well-known/jwks.json
     targetPath: /v1/jwks
+    method: GET
     backend:
       name: signer
       port: 8080
-
