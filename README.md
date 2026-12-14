@@ -34,6 +34,7 @@ The XFSC security has the task to provide essential security components. This co
 |[Kyverno](https://kyverno.io)|Kyverno is an zero trust component which evaluates pod starts and cluster setups by policy. It's later used for evaluating f.e. correct container signings. To enable label the namespace with image-signature-policy.xsfc.io/enabled=true |❌ |0|
 |[OpenBao](https://openbao.org/docs/what-is-openbao/)|Open Bao is used for all scenarios where a transit engine or other secret engines are required.|✅|1|
 |[External Secret Operator](https://external-secrets.io/latest/)| Secret management of XFSC. Manages handling of cluster secrets. Can be connected to external stores but it's by default connected to openbao. |✅|2|
+|[Keycloak](https://www.keycloak.org/)|Keycloak provides identity and access management (IAM) for XFSC components. It handles authentication, single sign-on (SSO), user and role management, and identity federation using OpenID Connect, OAuth 2.0 and SAML.|✅|3|
 
 The installation of those components is made via helm install directly in the cluster to prepare the proper setup. 
 
@@ -50,6 +51,7 @@ After the security, the application management is installed, because it is relyi
 |TSA App Namespace| An namespace package for TSA. |✅|0|
 |DCS App Namespace| An namespace package for DCS. |✅|0|
 |ORCE App Namespace| An namespace package for ORCE. |✅|0|
+|PCM Cloud App Namespace| An namespace package for ORCE. |✅|0|
 |[Kubernetes Operator](https://github.com/eclipse-xfsc/kubernetes-operator)| The operator is an special xfsc operator and is installed first, to observe xfsc resources and injection requests for xfsc components. It has the task to decide, when an injection request has to be fullfilled or when a resource must be created (e.g. for databases, kyverno etc.)|✅|1|
 
 # Infrastructure Component Layer
@@ -67,8 +69,7 @@ The network provides essential network components which are required to bootstra
 |--|--|--|--|
 |[Cert Manager](https://cert-manager.io)|Cert Manager is used for let's encrypt certifcates. The package installs an DNS based resolver. |✅ |0|
 | [Envoy Gateway](https://github.com/envoyproxy/gateway) | Envoy Gateway manages incoming traffic for the cluster using the Kubernetes Gateway API. | ✅ | 1 |
-| [BIND9](https://www.isc.org/bind/) | BIND9 provides the authoritative DNS service and DNSSEC support for TRAIN trust zones. | ✅ | 2 |
-|[External DNS](https://github.com/kubernetes-sigs/external-dns)|External DNS manages the connection between ingress and dns.|✅|3|
+|[External DNS](https://github.com/kubernetes-sigs/external-dns)|External DNS manages the connection between ingress and dns.|✅|2|
 
 ## Core
 
