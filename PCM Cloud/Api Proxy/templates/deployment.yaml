@@ -15,6 +15,7 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
+      dnsPolicy: ClusterFirst
       securityContext:
         runAsNonRoot: true
         runAsUser: 101
@@ -26,7 +27,33 @@ spec:
         - name: nginx
           image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- if .Values.resolver }}
           command: [nginx, -g, 'daemon off;']
+          {{- else }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              resolvers=$(awk '
+                $1 == "nameserver" {
+                  addr = $2
+                  if (addr ~ /^[0-9.]+$/ && addr ~ /\./) {
+                    printf "%s%s", sep, addr
+                  } else if (addr ~ /^[0-9a-fA-F:.]+$/ && addr ~ /:/) {
+                    printf "%s[%s]", sep, addr
+                  } else {
+                    next
+                  }
+                  sep = " "
+                }
+              ' /etc/resolv.conf)
+              if [ -z "$resolvers" ]; then
+                echo "ERROR: No DNS nameservers found in /etc/resolv.conf" >&2
+                exit 1
+              fi
+              printf 'resolver %s valid=30s ipv6=off;\n' "$resolvers" > /tmp/resolver.conf
+              echo "Using pod DNS resolvers: $resolvers"
+              exec nginx -g 'daemon off;'
+          {{- end }}
           ports:
             - name: http
               containerPort: 8080

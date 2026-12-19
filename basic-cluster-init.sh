@@ -43,6 +43,12 @@ helm install -n security kubernetes-operator INFRA/kubernetes-operator
 
 STORAGE_CLASS=$(kubectl get storageclass -o jsonpath='{.items[?(@.metadata.annotations.storageclass\.kubernetes\.io/is-default-class=="true")].metadata.name}')
 
+if [[ -z "$STORAGE_CLASS" ]]; then
+  echo "ERROR: No default storage class found." >&2
+  exit 1
+fi
+
+echo "STORAGE_CLASS=$STORAGE_CLASS"
 # Default network exclusions
 NETWORK_EXCLUDES=(
   "INFRA/network/bind9"

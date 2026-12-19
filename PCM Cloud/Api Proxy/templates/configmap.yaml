@@ -21,7 +21,11 @@ data:
       uwsgi_temp_path /tmp/uwsgi;
       scgi_temp_path /tmp/scgi;
 
+      {{- if .Values.resolver }}
       resolver {{ .Values.resolver }} valid=30s ipv6=off;
+      {{- else }}
+      include /tmp/resolver.conf;
+      {{- end }}
       resolver_timeout 5s;
 
       map $http_x_tenant_id $valid_tenant {

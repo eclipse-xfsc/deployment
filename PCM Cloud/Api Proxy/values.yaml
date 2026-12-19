@@ -12,7 +12,9 @@ backends:
   storage: storage-service.ocm-wstack.svc.cluster.local:8080
   retrieval: credential-retrieval-service.ocm-wstack.svc.cluster.local:8080
   verification: credential-verification-service.ocm-wstack.svc.cluster.local:8080
-resolver: kube-dns.kube-system.svc.cluster.local
+# Empty: discover DNS servers from the pod /etc/resolv.conf at startup.
+# Optional override: space-separated NGINX resolver addresses or hostnames.
+resolver: ""
 networkPolicy:
   enabled: true
   envoyNamespace: infrastructure
