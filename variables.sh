@@ -5,11 +5,13 @@ DOMAIN=""
 EMAIL=""
 DNSTOKEN=""
 TENANT=""
+
 DISABLE_EXTERNAL_DNS=false
+DISABLE_CERT_MANAGER=false
 INSTALL_OCM_WSTACK=false
 
 usage() {
-  echo "Usage: $0 --profile <profile> --domain <domain> --email <email> --tenant <tenant> [--dnstoken <token>] [--disable-external-dns] [--install-ocm-wstack]"
+  echo "Usage: $0 --profile <profile> --domain <domain> --email <email> --tenant <tenant> [--dnstoken <token>] [--disable-external-dns] [--disable-cert-manager] [--install-ocm-wstack]"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -36,6 +38,11 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
 
+    --disable-cert-manager)
+      DISABLE_CERT_MANAGER=true
+      shift
+      ;;
+
     --install-ocm-wstack)
       INSTALL_OCM_WSTACK=true
       shift
@@ -54,10 +61,25 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ -z "$PROFILE" || -z "$DOMAIN" || -z "$EMAIL" || -z "$TENANT" ]]; then
+# Validate mandatory parameters
+if [[ -z "$PROFILE" || -z "$DOMAIN" || -z "$TENANT" ]]; then
+  usage
+  exit 1
+fi
+
+# Email is required if cert-manager is enabled
+if [[ "$DISABLE_CERT_MANAGER" == "false" && -z "$EMAIL" ]]; then
+  echo "Fehler: --email ist erforderlich, wenn cert-manager aktiviert ist." >&2
+  usage
+  exit 1
+fi
+
+# DNS token is required if external-dns is enabled
+if [[ "$DISABLE_EXTERNAL_DNS" == "false" && -z "$DNSTOKEN" ]]; then
+  echo "Fehler: --dnstoken ist erforderlich, wenn External DNS aktiviert ist." >&2
   usage
   exit 1
 fi
 
 export PROFILE DOMAIN EMAIL DNSTOKEN TENANT
-export DISABLE_EXTERNAL_DNS INSTALL_OCM_WSTACK
+export DISABLE_EXTERNAL_DNS DISABLE_CERT_MANAGER INSTALL_OCM_WSTACK
