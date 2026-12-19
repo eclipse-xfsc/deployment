@@ -14,10 +14,23 @@ spec:
   hostnames:
     - {{ printf "auth.%s" .Values.domain | quote }}
   rules:
+    # Block public access to the master realm
     - matches:
         - path:
             type: PathPrefix
-            value: /
+            value: /realms/master
+
+    # Allow public Keycloak endpoints
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /realms
+        - path:
+            type: PathPrefix
+            value: /resources
+        - path:
+            type: PathPrefix
+            value: /.well-known
       backendRefs:
         - name: {{ .Values.httpRoute.backend.serviceName | quote }}
           port: {{ .Values.httpRoute.backend.port }}
