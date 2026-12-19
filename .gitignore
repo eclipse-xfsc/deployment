@@ -9,3 +9,4 @@ log.txt
 **/*.png
 *.zip
 tls-backup
+**/.DS_Store

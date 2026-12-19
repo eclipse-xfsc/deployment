@@ -112,3 +112,32 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- define "xfsc-tenant-gateway.walletJWKS" -}}
 {{- default (printf "%s/protocol/openid-connect/certs" (include "xfsc-tenant-gateway.walletIssuer" . | trimSuffix "/")) .Values.walletJWT.jwksURI -}}
 {{- end -}}
+
+{{- define "xfsc-tenant-gateway.webUIBasicAuthSecret" -}}
+{{- default (printf "%s-web-ui-basic-auth" (include "xfsc-tenant-gateway.fullname" .)) .Values.webUI.basicAuth.existingSecret -}}
+{{- end -}}
+
+{{/*
+Envoy's basic_auth filter accepts {SHA} followed by base64 of the raw SHA-1
+digest. Helm sha1sum returns hex, so convert the hex nibbles directly to
+base64 sextets. Do not base64-encode the hexadecimal string.
+*/}}
+{{- define "xfsc-tenant-gateway.sha1Base64" -}}
+{{- $hex := sha1sum . -}}
+{{- $alphabet := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/" -}}
+{{- $digits := dict -}}
+{{- range $i, $digit := splitList "" "0123456789abcdef" -}}
+  {{- $_ := set $digits $digit $i -}}
+{{- end -}}
+{{- $result := "" -}}
+{{- range $i := untilStep 0 39 3 -}}
+  {{- $a := index $digits (substr $i (int (add $i 1)) $hex) -}}
+  {{- $b := index $digits (substr (int (add $i 1)) (int (add $i 2)) $hex) -}}
+  {{- $c := index $digits (substr (int (add $i 2)) (int (add $i 3)) $hex) -}}
+  {{- $left := int (add (mul $a 4) (div $b 4)) -}}
+  {{- $right := int (add (mul (mod $b 4) 16) $c) -}}
+  {{- $result = printf "%s%s%s" $result (substr $left (int (add $left 1)) $alphabet) (substr $right (int (add $right 1)) $alphabet) -}}
+{{- end -}}
+{{- $last := int (mul (index $digits (substr 39 40 $hex)) 4) -}}
+{{- printf "%s%s=" $result (substr $last (int (add $last 1)) $alphabet) -}}
+{{- end -}}

@@ -61,3 +61,10 @@ webUI:
   backend:
     name: web-ui-web-ui-service
     port: 3000
+
+  basicAuth:
+    enabled: true
+    username: proxy
+    # Empty: direct Helm install generates a password and reuses its Secret.
+    # With Argo CD, use a stable, pre-created Secret (see README).
+    existingSecret: ''

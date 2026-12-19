@@ -3,7 +3,7 @@ set -euo pipefail
 
 BASE_URL=$1
 echo $1
-OFFERING_URL="${BASE_URL}/test/offering/create"
+OFFERING_URL="localhost:8080/api/offering/create"
 TOKEN_URL="${BASE_URL}/api/auth/token"
 ISSUANCE_URL="${BASE_URL}/api/credential"
 
@@ -29,7 +29,7 @@ echo "$OFFER_RESPONSE" | jq .
 
 OFFER_URI="$(echo "$OFFER_RESPONSE" | jq -r '.offer.credential_offer')"
 
-qrencode -t PNG -o ${PWD}/qr.png $OFFER_URI
+qrencode -t PNG -o "${PWD}"/qr.png $OFFER_URI
 
 read
 
